@@ -7,6 +7,14 @@ Log.setup do |config|
   config.bind "*", :fatal, Raven::LogBackend.new(capture_all: true)
 end
 
+if timeout = ENV["CAMERA_TIMEOUT"]?.presence
+  seconds = timeout.to_f?
+  unless seconds && seconds.positive? && seconds.finite?
+    abort "CAMERA_TIMEOUT must be a positive number of seconds, got: #{timeout.inspect}"
+  end
+  GPhoto2::Web.camera_timeout = seconds.seconds
+end
+
 Raven.configure do |config|
   config.async = true
   config.current_environment = Kemal.config.env
