@@ -28,10 +28,6 @@ shards:
     git: https://github.com/kemalcr/kemal.git
     version: 1.15.0
 
-  pool:
-    git: https://github.com/ysbaddaden/pool.git
-    version: 0.3.0
-
   radix:
     git: https://github.com/luislavena/radix.git
     version: 0.4.1

@@ -3,7 +3,6 @@ require "json"
 require "mime"
 require "log"
 require "compress/zip"
-require "pool/connection"
 require "debug"
 require "gphoto2"
 require "kemal"
@@ -15,3 +14,4 @@ require "./ext/*"
 require "./gphoto2/web"
 
 Raven::Configuration::IGNORE_DEFAULT << GPhoto2::Web::CameraNotFoundError
+Raven::Configuration::IGNORE_DEFAULT << GPhoto2::Web::CameraBusyError

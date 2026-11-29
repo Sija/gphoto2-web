@@ -12,9 +12,6 @@ dependencies:
     github: Sija/gphoto2.cr
     branch: master
     # version: ~> 1.0.0
-  pool:
-    github: ysbaddaden/pool
-    version: ~> 0.3.0
   raven:
     github: Sija/raven.cr
     version: ~> 1.9.5

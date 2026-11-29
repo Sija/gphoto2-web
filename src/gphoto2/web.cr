@@ -4,12 +4,14 @@ module GPhoto2::Web
   @@cameras : Array(CameraWrapper)?
   @@cameras_mutex : Mutex = Mutex.new
 
-  def self.cameras(&)
+  # Returns the cameras, detecting them on first call (or after `.reset_cameras`).
+  #
+  # NOTE: The returned array is never modified, but replaced by `.reset_cameras`,
+  # so it's safe to use after the mutex is unlocked.
+  def self.cameras : Array(CameraWrapper)
     @@cameras_mutex.synchronize do
       @@cameras ||=
         Camera.all.map &->CameraWrapper.new(Camera)
-
-      yield @@cameras.not_nil! # ameba:disable Lint/NotNil
     end
   end
 
@@ -17,7 +19,7 @@ module GPhoto2::Web
     return unless @@cameras
 
     @@cameras_mutex.synchronize do
-      @@cameras.try &.each &.pool.connection &.close
+      @@cameras.try &.each &.with_camera &.close
       @@cameras = nil
     end
   end
@@ -25,15 +27,16 @@ module GPhoto2::Web
   def self.camera_by_id(id, *, exit = false, &)
     Debug.log id
 
-    cameras do |cameras|
-      wrapper = cameras.find &.camera.id.to_s.==(id)
-      wrapper || raise CameraNotFoundError.new
+    # The list of cameras isn't locked while the camera is in use, so that
+    # the requests using it (i.e. streaming a file to a slow client) don't
+    # block the requests for the other cameras, or for the list itself.
+    wrapper = cameras.find &.camera.id.to_s.==(id)
+    wrapper || raise CameraNotFoundError.new
 
-      wrapper.pool.connection do |camera|
-        yield camera
-      ensure
-        camera.exit if exit
-      end
+    wrapper.with_camera do |camera|
+      yield camera
+    ensure
+      camera.exit if exit
     end
   end
 end

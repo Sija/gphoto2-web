@@ -4,9 +4,7 @@ get "/cameras" do |env|
   reload = env.params.query["reload"]? == "true"
 
   GPhoto2::Web.reset_cameras if reload
-  GPhoto2::Web.cameras do |cameras|
-    send_json env, cameras
-  end
+  send_json env, GPhoto2::Web.cameras
 end
 
 # /cameras/:id
@@ -262,7 +260,11 @@ error 404 do |env|
 end
 
 error 500 do |env, err|
-  if err.message.try &.matches? /not found/i
+  case
+  when err.is_a?(GPhoto2::Web::CameraBusyError)
+    env.response.status = :service_unavailable
+    env.response.headers["Retry-After"] = "1"
+  when err.message.try &.matches? /not found/i
     env.response.status = :not_found
   else
     env.response.status = :internal_server_error
