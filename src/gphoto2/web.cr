@@ -4,6 +4,12 @@ module GPhoto2::Web
   @@cameras : Array(CameraWrapper)?
   @@cameras_mutex : Mutex = Mutex.new
 
+  # How long the requests wait for a camera used by another request,
+  # before giving up with `CameraBusyError`.
+  #
+  # NOTE: Applies to the cameras detected afterwards (see `.reset_cameras`).
+  class_property camera_timeout : Time::Span = 10.seconds
+
   # Returns the cameras, detecting them on first call (or after `.reset_cameras`).
   #
   # NOTE: The returned array is never modified, but replaced by `.reset_cameras`,

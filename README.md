@@ -54,6 +54,14 @@ REST web API for the [libgphoto2](http://www.gphoto.org) library. You can use it
   - It's as easy as running `./bin/server` in your terminal
   - Checking the http://localhost:3000/cameras endpoint will give you a list of detected cameras
 
+### Configuration
+
+The server can be configured with the following env variables:
+
+| Name             | Default | Description                                                                                                              |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `CAMERA_TIMEOUT` | `10`    | Number of seconds a request waits for the camera used by another request (i.e. a download), before responding with `503` |
+
 ## Usage
 
 ### Available endpoints

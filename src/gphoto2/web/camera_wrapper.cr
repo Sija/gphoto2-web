@@ -2,7 +2,7 @@ module GPhoto2::Web
   class CameraWrapper
     getter camera : Camera
 
-    def initialize(@camera, @timeout : Time::Span = 10.seconds)
+    def initialize(@camera, @timeout : Time::Span = Web.camera_timeout)
       # Holds the camera while it's not used by any request
       @available = Channel(Camera).new(1)
       @available.send(@camera)
