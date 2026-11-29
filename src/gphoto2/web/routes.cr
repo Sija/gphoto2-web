@@ -23,8 +23,12 @@ get "/cameras/:id/capture" do |env|
 
   GPhoto2::Web.camera_by_id(id) do |camera|
     file = camera.capture
-    send_file(env, file, format: :auto).tap do
-      file.delete if delete
+    # Every request captures a new file, so serving a range of it
+    # (i.e. to resume a download) would mix up different files
+    send_file(env, file, format: :auto, accept_ranges: false).tap do
+      # The response is closed already only if the client went away
+      # mid-download, in which case the file is kept, not to be lost
+      file.delete if delete && !env.response.closed?
     end
   end
 end
