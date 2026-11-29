@@ -21,12 +21,22 @@ module GPhoto2::Web
     end
   end
 
+  # Closes the cameras, so that they're detected anew on the next call to `.cameras`.
+  #
+  # Waits for the cameras to be not in use anymore first, without locking the list,
+  # so that the requests for the other cameras aren't blocked meanwhile.
+  #
+  # Raises `CameraBusyError` if any of them isn't released in time.
+  #
+  # NOTE: See `CameraWrapper.close` for the caveats.
   def self.reset_cameras : Nil
-    return unless @@cameras
+    return unless cameras = @@cameras_mutex.synchronize { @@cameras }
 
-    @@cameras_mutex.synchronize do
-      @@cameras.try &.each &.with_camera &.close
-      @@cameras = nil
+    CameraWrapper.close(cameras) do
+      @@cameras_mutex.synchronize do
+        # Unless reset by another call meanwhile
+        @@cameras = nil if @@cameras.same?(cameras)
+      end
     end
   end
 
@@ -36,13 +46,29 @@ module GPhoto2::Web
     # The list of cameras isn't locked while the camera is in use, so that
     # the requests using it (i.e. streaming a file to a slow client) don't
     # block the requests for the other cameras, or for the list itself.
-    wrapper = cameras.find &.camera.id.to_s.==(id)
-    wrapper || raise CameraNotFoundError.new
+    previous = nil
+    loop do
+      wrapper = cameras.find &.camera.id.to_s.==(id)
+      wrapper || raise CameraNotFoundError.new
 
-    wrapper.with_camera do |camera|
-      yield camera
-    ensure
-      camera.exit if exit
+      # Can't happen, as the closed wrappers are always replaced right away
+      # (see `.reset_cameras`), but better safe than looping forever
+      if wrapper.same?(previous)
+        raise "Camera #{id} has been closed, yet not replaced"
+      end
+      previous = wrapper
+
+      begin
+        result = wrapper.with_camera do |camera|
+          yield camera
+        ensure
+          camera.exit if exit
+        end
+        return result
+      rescue CameraWrapper::ClosedError
+        # The camera has been closed while waiting for it (see `.reset_cameras`),
+        # so it's looked up once again, among the newly detected cameras
+      end
     end
   end
 end
