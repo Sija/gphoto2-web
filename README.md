@@ -56,7 +56,7 @@ REST web API for the [libgphoto2](http://www.gphoto.org) library. You can use it
 
 ### Configuration
 
-The server can be configured with the following env variables:
+The server can be configured with the following env variables (see [`.env.example`](.env.example)):
 
 | Name             | Default | Description                                                                                                              |
 | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
