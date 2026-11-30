@@ -36,6 +36,7 @@ REST web API for the [libgphoto2](http://www.gphoto.org) library. You can use it
 - Folder creation [^1]
 - Folder removal [^1]
 - File download (in several formats [^2]) [^1]
+- Partial file download (via `Range` header) [^1]
 - File preview (incl. _raw_ camera formats) [^1]
 - File upload [^1]
 - File removal [^1]
@@ -158,6 +159,16 @@ The server can be configured with the following env variables (see [`.env.exampl
     | `format`   | `jpeg` / `webp` / `avif` / `png` / `auto` | Returns the image in a given format, `auto` chooses between the original format, if it's supported by the browser, and falls back to `jpeg` otherwise |
     | `width`    | *integer*                                 | Returns the image scaled down to the given width                                                                                                      |
     | `height`   | *integer*                                 | Returns the image scaled down to the given height                                                                                                     |
+
+    Supports downloading only a part of the file, via the [`Range`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Range) header (i.e. `Range: bytes=0-1023`), in which case only the requested part is read from the camera, where supported by its driver. Requests for multiple ranges (unless they overlap or adjoin, being served as a single one), as well as the ones converting the image (see `format`, `width` and `height`), are served the whole file instead.
+
+    Example request:
+
+    ```sh
+    curl \
+        -H "Range: bytes=0-1023" \
+        "http://localhost:3000/cameras/5a337150-30ba-40fd-adc2-b9ffacdad188/blob/store_00010001/DCIM/100CANON/MVI_0001.MOV"
+    ```
 
 - `DELETE /cameras/:id/blob/*filepath`
 - `PUT /cameras/:id/blob/*path`
