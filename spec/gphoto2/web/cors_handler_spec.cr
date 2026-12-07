@@ -35,11 +35,50 @@ describe CORSHandler do
       CORSHandler.normalize_origin("http://example.com:443").should eq("http://example.com:443")
     end
 
+    it "supports IPv6 hosts" do
+      CORSHandler.normalize_origin("http://[::1]:3000").should eq("http://[::1]:3000")
+    end
+
+    it "keeps the non-HTTP schemes intact" do
+      CORSHandler.normalize_origin("chrome-extension://abcdef").should eq("chrome-extension://abcdef")
+    end
+
+    it "raises on non-ASCII hosts, as the browsers send them in punycode" do
+      expect_raises(ArgumentError, /punycode/) do
+        CORSHandler.normalize_origin("http://bücher.de")
+      end
+    end
+
     it "raises on invalid origins" do
       %w[example.com localhost:3000 http:// http://example.com/path http://example.com?q http://u@example.com].each do |origin|
         expect_raises(ArgumentError, /Invalid CORS origin/) do
           CORSHandler.normalize_origin(origin)
         end
+      end
+    end
+  end
+
+  describe ".parse" do
+    it "parses the comma-separated list" do
+      CORSHandler.parse(" http://localhost:5173,, https://example.com/ ").origins
+        .should eq(Set{"http://localhost:5173", "https://example.com"})
+    end
+
+    it "passes the options through" do
+      CORSHandler.parse("*", max_age: 1.hour).max_age.should eq(1.hour)
+    end
+  end
+
+  describe ".new" do
+    it "raises on no origins" do
+      expect_raises(ArgumentError, /No CORS origins/) do
+        CORSHandler.parse(" , ")
+      end
+    end
+
+    it "raises on `*` mixed with the specific origins" do
+      expect_raises(ArgumentError, /can't be mixed/) do
+        CORSHandler.new(%w[* http://localhost:5173])
       end
     end
   end
@@ -83,6 +122,7 @@ describe CORSHandler do
       response.headers["Access-Control-Allow-Headers"].should eq("Content-Type, Range")
       response.headers["Access-Control-Max-Age"].should eq("86400")
       response.headers.has_key?("Access-Control-Expose-Headers").should be_false
+      response.headers.has_key?("Content-Type").should be_false
     end
 
     it "passes the preflight requests from other origins through" do

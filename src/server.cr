@@ -27,9 +27,8 @@ Kemal.config do |config|
   config.add_handler Raven::Kemal::ExceptionHandler.new
 
   if origins = ENV["CORS_ORIGINS"]?.presence
-    origins = origins.split(',').map(&.strip).reject(&.empty?)
     begin
-      config.add_handler GPhoto2::Web::CORSHandler.new(origins)
+      config.add_handler GPhoto2::Web::CORSHandler.parse(origins)
     rescue ex : ArgumentError
       abort "CORS_ORIGINS must be a comma-separated list of origins (or `*`): #{ex.message}"
     end
