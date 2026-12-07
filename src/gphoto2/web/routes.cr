@@ -167,7 +167,7 @@ get "/cameras/:id/blob/*filepath" do |env|
   GPhoto2::Web.camera_by_id(id) do |camera|
     file = camera.blob(filepath)
 
-    env.response.headers["Vary"] = "Accept"
+    Kemal::Utils.append_vary(env.response.headers, "Accept")
 
     if request_accepts_json?(env.request)
       send_json env, file
@@ -221,7 +221,7 @@ put "/cameras/:id/blob/*filepath" do |env|
         mtime: upload.modification_time,
       )
 
-    env.response.headers["Vary"] = "Accept"
+    Kemal::Utils.append_vary(env.response.headers, "Accept")
 
     if request_accepts_json?(env.request)
       send_json env, file
@@ -254,7 +254,7 @@ end
 # Error pages
 
 error 404 do |env|
-  env.response.headers["Vary"] = "Accept"
+  Kemal::Utils.append_vary(env.response.headers, "Accept")
 
   if request_accepts_json?(env.request)
     send_json env, {error: "Not found"}
@@ -274,7 +274,7 @@ error 500 do |env, err|
     env.response.status = :internal_server_error
   end
 
-  env.response.headers["Vary"] = "Accept"
+  Kemal::Utils.append_vary(env.response.headers, "Accept")
 
   if request_accepts_json?(env.request)
     send_json env, {error: err.to_s}
