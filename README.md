@@ -40,6 +40,7 @@ REST web API for the [libgphoto2](http://www.gphoto.org) library. You can use it
 - File preview (incl. _raw_ camera formats) [^1]
 - File upload [^1]
 - File removal [^1]
+- CORS support (opt-in)
 
 [^1]: Works only with supported cameras
 [^2]: JPEG, WEBP, AVIF, PNG
@@ -62,6 +63,7 @@ The server can be configured with the following env variables (see [`.env.exampl
 | Name             | Default | Description                                                                                                              |
 | ---------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `CAMERA_TIMEOUT` | `10`    | Number of seconds a request waits for the camera used by another request (i.e. a download), before responding with `503` |
+| `CORS_ORIGINS`   |         | Comma-separated list of origins allowed to make cross-origin requests (i.e. `http://localhost:5173`), or `*` for any     |
 
 ## Usage
 
