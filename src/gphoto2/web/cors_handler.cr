@@ -104,16 +104,21 @@ module GPhoto2::Web
     def call(context : HTTP::Server::Context)
       request, response = context.request, context.response
 
-      # Responses differ depending on the origin, unless any is allowed
-      Kemal::Utils.append_vary(response.headers, "Origin") unless any_origin?
+      if any_origin?
+        # Set regardless of the `Origin` header, so that the responses don't
+        # depend on it, and the ones cached for the requests without it
+        # (i.e. made by `<img>`) are fine for the CORS requests too
+        response.headers["Access-Control-Allow-Origin"] = ANY_ORIGIN
+      else
+        # Responses differ depending on the origin
+        Kemal::Utils.append_vary(response.headers, "Origin")
 
-      origin = request.headers["Origin"]?
-      unless origin && allowed?(origin)
-        return call_next(context)
+        origin = request.headers["Origin"]?
+        unless origin && allowed?(origin)
+          return call_next(context)
+        end
+        response.headers["Access-Control-Allow-Origin"] = origin
       end
-
-      response.headers["Access-Control-Allow-Origin"] =
-        any_origin? ? ANY_ORIGIN : origin
 
       if preflight?(request)
         respond_to_preflight(request, response)
@@ -125,6 +130,7 @@ module GPhoto2::Web
 
     private def preflight?(request) : Bool
       request.method == "OPTIONS" &&
+        request.headers.has_key?("Origin") &&
         request.headers.has_key?("Access-Control-Request-Method")
     end
 

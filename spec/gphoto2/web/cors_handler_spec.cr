@@ -170,6 +170,23 @@ describe CORSHandler do
       response.headers["Access-Control-Allow-Origin"].should eq("*")
     end
 
+    it "decorates the requests without `Origin` too, so that their cached responses are fine for the CORS requests" do
+      response, called = call(handler)
+
+      called.should be_true
+      response.headers.has_key?("Vary").should be_false
+      response.headers["Access-Control-Allow-Origin"].should eq("*")
+      response.headers["Access-Control-Expose-Headers"].should eq("Accept-Ranges, Content-Disposition, Content-Range, Retry-After")
+    end
+
+    it "passes the `OPTIONS` requests without `Origin` through" do
+      response, called = call(handler, "OPTIONS", HTTP::Headers{"Access-Control-Request-Method" => "PATCH"})
+
+      called.should be_true
+      response.headers["Access-Control-Allow-Origin"].should eq("*")
+      response.headers.has_key?("Access-Control-Allow-Methods").should be_false
+    end
+
     it "answers the preflight requests" do
       response, called = call(handler, "OPTIONS", preflight_headers("http://whatever.com"))
 
