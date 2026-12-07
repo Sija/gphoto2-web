@@ -35,8 +35,26 @@ describe CORSHandler do
       CORSHandler.normalize_origin("http://example.com:443").should eq("http://example.com:443")
     end
 
-    it "supports IPv6 hosts" do
-      CORSHandler.normalize_origin("http://[::1]:3000").should eq("http://[::1]:3000")
+    it "supports IPv6 hosts, compressing them as the browsers do" do
+      {
+        "http://[::1]:3000"             => "http://[::1]:3000",
+        "http://[0:0:0:0:0:0:0:1]:3000" => "http://[::1]:3000",
+        "http://[FE80:0000::0001]"      => "http://[fe80::1]",
+        "http://[1:0:0:2:0:0:0:3]"      => "http://[1:0:0:2::3]",
+        "http://[1:0:0:2:0:0:3:4]"      => "http://[1::2:0:0:3:4]",
+        "http://[1:0:0:0:0:0:0:0]"      => "http://[1::]",
+        "http://[0:0:0:0:0:0:0:0]"      => "http://[::]",
+        "http://[1:2:3:4:5:6:7:8]"      => "http://[1:2:3:4:5:6:7:8]",
+        "http://[1:2:3:0:5:6:7:8]"      => "http://[1:2:3:0:5:6:7:8]",
+        "http://[::ffff:192.168.0.1]"   => "http://[::ffff:c0a8:1]",
+      }.each do |origin, expected|
+        CORSHandler.normalize_origin(origin).should eq(expected)
+      end
+    end
+
+    it "supports IPv4 hosts in dotted-decimal form" do
+      CORSHandler.normalize_origin("http://127.0.0.1:3000").should eq("http://127.0.0.1:3000")
+      CORSHandler.normalize_origin("http://192.168.0.1.").should eq("http://192.168.0.1")
     end
 
     it "keeps the non-HTTP schemes intact" do
@@ -54,6 +72,8 @@ describe CORSHandler do
         "example.com", "localhost:3000", "http://", "http://example.com/path",
         "http://example.com?q", "http://u@example.com", "http://example.com:abc",
         "http://example.com:0", "http://example.com:99999", "http://[::1", "http://exa mple.com",
+        "http://[:::]", "http://[1::2::3]", "http://[1:2:3:4:5:6:7:8:9]",
+        "http://127.1", "http://127.000.0.1", "http://0x7f.0.0.1", "http://256.0.0.1", "http://example.123",
       ].each do |origin|
         expect_raises(ArgumentError, /Invalid CORS origin/) do
           CORSHandler.normalize_origin(origin)

@@ -69,7 +69,7 @@ module GPhoto2::Web
 
       scheme, host, port = uri.scheme, uri.host, uri.port
 
-      unless scheme && host && origin?(uri)
+      unless scheme && host && origin?(uri) && (normalized_host = normalize_host(host))
         message = "Invalid CORS origin: #{origin.inspect}"
         message += " (use its punycode form)" if host && !host.ascii_only?
         raise ArgumentError.new(message)
@@ -77,13 +77,67 @@ module GPhoto2::Web
       scheme = scheme.downcase
 
       String.build do |io|
-        io << scheme << "://" << host.downcase
+        io << scheme << "://" << normalized_host
         io << ':' << port if port && port != URI.default_port(scheme)
       end
     end
 
     # Host name (incl. IPv4 address), or IPv6 address in brackets.
     private HOST_PATTERN = /\A(?:[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.?|\[[0-9a-f:.]+\])\z/i
+
+    # Host whose last label is a number, which makes the browsers parse it as an IPv4 address
+    # (see https://url.spec.whatwg.org/#ends-in-a-number-checker).
+    private IPV4_PATTERN = /(?:\A|\.)(?:[0-9]+|0x[0-9a-f]*)\.?\z/i
+
+    # Returns the *host* in the form serialized by the browsers
+    # (see https://url.spec.whatwg.org/#host-serializing), or `nil` if it's an invalid
+    # IP address, or an IPv4 address in other than dotted-decimal form (i.e. `127.1`).
+    private def self.normalize_host(host : String) : String?
+      if host.starts_with?('[')
+        fields = Socket::IPAddress.parse_v6_fields?(host[1...-1])
+        return fields && "[#{serialize_ipv6(fields)}]"
+      end
+
+      host = host.downcase
+      if host.matches?(IPV4_PATTERN)
+        # The browsers also accept the shorthand, octal and hexadecimal forms,
+        # which are rejected here instead, not to reimplement their parsing
+        host = host.chomp('.')
+        return Socket::IPAddress.valid_v4?(host) ? host : nil
+      end
+      host
+    end
+
+    # Serializes the IPv6 address *fields*, compressing the first longest run
+    # of (at least two) zeros (see https://url.spec.whatwg.org/#concept-ipv6-serializer).
+    private def self.serialize_ipv6(fields : UInt16[8]) : String
+      compress_at, compress_size = nil, 1
+      run_start = nil
+      fields.each_with_index do |field, i|
+        if field.zero?
+          run_start ||= i
+          if (size = i - run_start + 1) > compress_size
+            compress_at, compress_size = run_start, size
+          end
+        else
+          run_start = nil
+        end
+      end
+
+      String.build do |io|
+        i = 0
+        while i < fields.size
+          if i == compress_at
+            io << (i.zero? ? "::" : ":")
+            i += compress_size
+            next
+          end
+          fields[i].to_s(io, 16)
+          io << ':' unless i == fields.size - 1
+          i += 1
+        end
+      end
+    end
 
     # Returns `true` if the *uri* consists of the scheme, host and (optional) port only.
     private def self.origin?(uri : URI) : Bool
