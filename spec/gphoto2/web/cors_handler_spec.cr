@@ -50,7 +50,11 @@ describe CORSHandler do
     end
 
     it "raises on invalid origins" do
-      %w[example.com localhost:3000 http:// http://example.com/path http://example.com?q http://u@example.com].each do |origin|
+      [
+        "example.com", "localhost:3000", "http://", "http://example.com/path",
+        "http://example.com?q", "http://u@example.com", "http://example.com:abc",
+        "http://example.com:0", "http://example.com:99999", "http://[::1", "http://exa mple.com",
+      ].each do |origin|
         expect_raises(ArgumentError, /Invalid CORS origin/) do
           CORSHandler.normalize_origin(origin)
         end
@@ -70,6 +74,12 @@ describe CORSHandler do
   end
 
   describe ".new" do
+    it "raises on negative max age" do
+      expect_raises(ArgumentError, /can't be negative/) do
+        CORSHandler.new(%w[*], max_age: -1.second)
+      end
+    end
+
     it "raises on no origins" do
       expect_raises(ArgumentError, /No CORS origins/) do
         CORSHandler.parse(" , ")

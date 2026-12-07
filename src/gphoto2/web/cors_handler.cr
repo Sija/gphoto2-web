@@ -31,8 +31,12 @@ module GPhoto2::Web
     @max_age_header : String
 
     # Raises `ArgumentError` if the *origins* are empty, invalid,
-    # or mix `ANY_ORIGIN` with the specific ones.
+    # or mix `ANY_ORIGIN` with the specific ones, or if *max_age* is negative.
     def initialize(origins : Enumerable(String), @max_age : Time::Span = 1.day)
+      if max_age.negative?
+        raise ArgumentError.new("CORS max age can't be negative: #{max_age}")
+      end
+
       @origins = origins.to_set do |origin|
         origin == ANY_ORIGIN ? origin : self.class.normalize_origin(origin)
       end
@@ -59,22 +63,37 @@ module GPhoto2::Web
     #
     # Raises `ArgumentError` if the *origin* isn't a valid one.
     def self.normalize_origin(origin : String) : String
-      uri = URI.parse(origin.strip)
-
-      if (scheme = uri.scheme) && (host = uri.host.presence) && host.ascii_only? &&
-         uri.path.in?("", "/") && uri.query.nil? && uri.fragment.nil? && uri.user.nil?
-        scheme = scheme.downcase
-        port = uri.port
-
-        return String.build do |io|
-          io << scheme << "://" << host.downcase
-          io << ':' << port if port && port != URI.default_port(scheme)
+      uri =
+        begin
+          URI.parse(origin.strip)
+        rescue URI::Error
+          raise ArgumentError.new("Invalid CORS origin: #{origin.inspect}")
         end
-      end
 
-      message = "Invalid CORS origin: #{origin.inspect}"
-      message += " (use its punycode form)" if host && !host.ascii_only?
-      raise ArgumentError.new(message)
+      scheme, host, port = uri.scheme, uri.host, uri.port
+
+      unless scheme && host && origin?(uri)
+        message = "Invalid CORS origin: #{origin.inspect}"
+        message += " (use its punycode form)" if host && !host.ascii_only?
+        raise ArgumentError.new(message)
+      end
+      scheme = scheme.downcase
+
+      String.build do |io|
+        io << scheme << "://" << host.downcase
+        io << ':' << port if port && port != URI.default_port(scheme)
+      end
+    end
+
+    # Host name (incl. IPv4 address), or IPv6 address in brackets.
+    private HOST_PATTERN = /\A(?:[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.?|\[[0-9a-f:.]+\])\z/i
+
+    # Returns `true` if the *uri* consists of the scheme, host and (optional) port only.
+    private def self.origin?(uri : URI) : Bool
+      return false unless uri.scheme && (host = uri.host) && host.matches?(HOST_PATTERN)
+      return false if (port = uri.port) && !port.in?(1..UInt16::MAX)
+
+      uri.path.in?("", "/") && uri.query.nil? && uri.fragment.nil? && uri.user.nil?
     end
 
     # Returns `true` if the requests from the given *origin* are allowed.
