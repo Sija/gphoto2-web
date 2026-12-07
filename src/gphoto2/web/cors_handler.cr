@@ -94,8 +94,11 @@ module GPhoto2::Web
     end
 
     # Returns `true` if the requests from the given *origin* are allowed.
+    #
+    # NOTE: The *origin* is compared as is, since the browsers always send it
+    # in its serialized form, and compare `Access-Control-Allow-Origin` with it verbatim.
     def allowed?(origin : String) : Bool
-      any_origin? || origins.includes?(origin.downcase)
+      any_origin? || origins.includes?(origin)
     end
 
     def call(context : HTTP::Server::Context)

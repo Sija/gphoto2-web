@@ -121,6 +121,13 @@ describe CORSHandler do
       response.headers["Access-Control-Expose-Headers"].should eq("Accept-Ranges, Content-Disposition, Content-Range, Retry-After")
     end
 
+    it "matches the origins verbatim, as serialized by the browsers" do
+      response, called = call(handler, headers: HTTP::Headers{"Origin" => "HTTP://LOCALHOST:5173"})
+
+      called.should be_true
+      response.headers.has_key?("Access-Control-Allow-Origin").should be_false
+    end
+
     it "answers the preflight requests from the allowed origins" do
       response, called = call(handler, "OPTIONS", preflight_headers("http://localhost:5173", "Content-Type, Range"))
 
