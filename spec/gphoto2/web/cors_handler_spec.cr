@@ -118,7 +118,7 @@ describe CORSHandler do
       called.should be_true
       response.headers["Vary"].should eq("Origin")
       response.headers["Access-Control-Allow-Origin"].should eq("https://example.com")
-      response.headers["Access-Control-Expose-Headers"].should contain("Content-Range")
+      response.headers["Access-Control-Expose-Headers"].should eq("Accept-Ranges, Content-Disposition, Content-Range, Retry-After")
     end
 
     it "answers the preflight requests from the allowed origins" do
@@ -126,9 +126,9 @@ describe CORSHandler do
 
       called.should be_false
       response.status.should eq(HTTP::Status::NO_CONTENT)
-      response.headers["Vary"].should eq("Origin, Access-Control-Request-Headers")
+      response.headers["Vary"].should eq("Origin, Access-Control-Request-Method, Access-Control-Request-Headers")
       response.headers["Access-Control-Allow-Origin"].should eq("http://localhost:5173")
-      response.headers["Access-Control-Allow-Methods"].should eq("GET, HEAD, PUT, PATCH, DELETE")
+      response.headers["Access-Control-Allow-Methods"].should eq("PATCH")
       response.headers["Access-Control-Allow-Headers"].should eq("Content-Type, Range")
       response.headers["Access-Control-Max-Age"].should eq("86400")
       response.headers.has_key?("Access-Control-Expose-Headers").should be_false

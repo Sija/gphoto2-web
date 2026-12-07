@@ -12,12 +12,9 @@ module GPhoto2::Web
     # Allows any origin, when passed as one of the *origins*.
     ANY_ORIGIN = "*"
 
-    # Methods used by the routes.
-    ALLOWED_METHODS = %w[GET HEAD PUT PATCH DELETE].join(", ")
-
-    # Response headers set by the routes, besides the ones always exposed
-    # (i.e. `Content-Type` or `Content-Length`).
-    EXPOSED_HEADERS = %w[Accept-Ranges Content-Disposition Content-Range Last-Modified Retry-After].join(", ")
+    # Response headers set by the routes, besides the CORS-safelisted ones,
+    # always exposed (i.e. `Content-Type`, `Content-Length` or `Last-Modified`).
+    EXPOSED_HEADERS = %w[Accept-Ranges Content-Disposition Content-Range Retry-After].join(", ")
 
     # Origins allowed to make the requests, in their normalized form (see `.normalize_origin`).
     getter origins : Set(String)
@@ -128,16 +125,23 @@ module GPhoto2::Web
         request.headers.has_key?("Access-Control-Request-Method")
     end
 
+    # The requested method and headers are allowed as they are, since the origin
+    # is trusted already, and the routes respond to the ones they don't support,
+    # just as they would to a same-origin request (i.e. with `405 Method Not Allowed`).
     private def respond_to_preflight(request, response) : Nil
-      response.headers["Access-Control-Allow-Methods"] = ALLOWED_METHODS
+      headers = response.headers
 
-      Kemal::Utils.append_vary(response.headers, "Access-Control-Request-Headers")
-      if headers = request.headers["Access-Control-Request-Headers"]?.presence
-        response.headers["Access-Control-Allow-Headers"] = headers
+      Kemal::Utils.append_vary(headers, "Access-Control-Request-Method")
+      if method = request.headers["Access-Control-Request-Method"]?.presence
+        headers["Access-Control-Allow-Methods"] = method
       end
-      response.headers["Access-Control-Max-Age"] = @max_age_header
+      Kemal::Utils.append_vary(headers, "Access-Control-Request-Headers")
+      if request_headers = request.headers["Access-Control-Request-Headers"]?.presence
+        headers["Access-Control-Allow-Headers"] = request_headers
+      end
+      headers["Access-Control-Max-Age"] = @max_age_header
       # Set by `Kemal::InitHandler`, while there's no body to describe
-      response.headers.delete("Content-Type")
+      headers.delete("Content-Type")
 
       response.status = :no_content
     end
