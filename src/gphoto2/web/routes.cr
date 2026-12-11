@@ -19,16 +19,24 @@ end
 
 get "/cameras/:id/capture" do |env|
   id = env.params.url["id"]
-  delete = env.params.query["delete"]? == "true"
+  delete = GPhoto2::Web::DeleteMode::Never
+
+  if value = env.params.query["delete"]?.presence
+    delete = GPhoto2::Web::DeleteMode.from_param?(value) || raise ArgumentError.new \
+      "Delete must be one of: #{GPhoto2::Web::DeleteMode.values.join(", ", &.to_s.underscore)}"
+  end
 
   GPhoto2::Web.camera_by_id(id) do |camera|
     file = camera.capture
-    # Every request captures a new file, so serving a range of it
-    # (i.e. to resume a download) would mix up different files
-    send_file(env, file, format: :auto, accept_ranges: false).tap do
-      # The response is closed already only if the client went away
-      # mid-download, in which case the file is kept, not to be lost
-      file.delete if delete && !env.response.closed?
+    success = false
+    begin
+      # Every request captures a new file, so serving a range of it
+      # (i.e. to resume a download) would mix up different files
+      send_file env, file, format: :auto, accept_ranges: false
+      # The response is closed already only if the client went away mid-download
+      success = !env.response.closed?
+    ensure
+      file.delete if delete.delete?(success: success)
     end
   end
 end

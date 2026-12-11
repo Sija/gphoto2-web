@@ -200,8 +200,8 @@ private def stream_file(env, file : GPhoto2::CameraFile, range : GPhoto2::Web::B
     written = file.write_to(response, offset, count)
     # Writes smaller than the buffer (i.e. the last chunk) are held until
     # flushed, so a client gone by then would be noticed only after the
-    # route has finished (i.e. deleting the captured file), unless flushed
-    # here. A successful flush only hands the data over to the OS, though.
+    # route has finished, unless flushed here. A successful flush only
+    # hands the data over to the OS, though.
     response.flush
   rescue ex : HTTP::Server::ClientError
     # The client went away (i.e. a media player seeking elsewhere, which is

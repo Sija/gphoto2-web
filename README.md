@@ -86,9 +86,9 @@ The server can be configured with the following env variables (see [`.env.exampl
 
     Parameters:
 
-    | name     | value  | description                     |
-    | -------- | ------ | ------------------------------- |
-    | `delete` | `true` | Deletes the image after capture |
+    | name     | value                                | description                                                                                                                                                                     |
+    | -------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `delete` | `never`<br>`on_success`<br>`always` | Deletes the image after capture: never (default), only when it's been sent in full, or always, even if sending it failed (i.e. the client went away mid-download; `true` works too) |
 
 - `GET /cameras/:id/preview`
 - `GET /cameras/:id/exit`
@@ -183,7 +183,7 @@ The server can be configured with the following env variables (see [`.env.exampl
     | name       | value                                     | description                                                                                                                                           |
     | ---------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
     | `download` | `true`                                    | Makes the browser download the image instead of displaying it                                                                                         |
-    | `format`   | `jpeg` / `webp` / `avif` / `png` / `auto` | Returns the image in a given format, `auto` chooses between the original format, if it's supported by the browser, and falls back to `jpeg` otherwise |
+    | `format`   | `auto`<br>`jpeg` / `webp` / `avif` / `png` | Returns the image in a given format, `auto` chooses between the original format, if it's supported by the browser, and falls back to `jpeg` otherwise |
     | `width`    | *integer*                                 | Returns the image scaled down to the given width                                                                                                      |
     | `height`   | *integer*                                 | Returns the image scaled down to the given height                                                                                                     |
 
