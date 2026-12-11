@@ -25,6 +25,23 @@ module GPhoto2
     end
   end
 
+  struct CameraStorageInfo
+    def to_json(json : JSON::Builder)
+      {
+        base_dir:        base_dir,
+        label:           label,
+        description:     description,
+        type:            type,
+        filesystem_type: filesystem_type,
+        access:          access,
+        writable:        writable?,
+        capacity_kbytes: capacity_kbytes,
+        free_kbytes:     free_kbytes,
+        free_images:     free_images,
+      }.to_json(json)
+    end
+  end
+
   class CameraFolder
     def to_json(json : JSON::Builder)
       {

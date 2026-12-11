@@ -93,6 +93,31 @@ The server can be configured with the following env variables (see [`.env.exampl
 - `GET /cameras/:id/preview`
 - `GET /cameras/:id/exit`
 
+#### `/cameras/:id/storage`
+
+- `GET /cameras/:id/storage`
+
+    Returns information about the camera storages (i.e. memory cards), with values not reported by the camera driver set to `null`.
+
+    Example response:
+
+    ```json
+    [
+      {
+        "base_dir": "/store_00010001",
+        "label": "NIKON D3200 [Slot 1]",
+        "description": null,
+        "type": "removable_ram",
+        "filesystem_type": "dcf",
+        "access": "read_write",
+        "writable": true,
+        "capacity_kbytes": 15558144,
+        "free_kbytes": 14936704,
+        "free_images": 1835
+      }
+    ]
+    ```
+
 #### `/cameras/:id/config`
 
 - `GET /cameras/:id/config`
