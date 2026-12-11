@@ -50,6 +50,16 @@ get "/cameras/:id/exit" do |env|
   send_204 env
 end
 
+# /cameras/:id/storage
+
+get "/cameras/:id/storage" do |env|
+  id = env.params.url["id"]
+
+  GPhoto2::Web.camera_by_id(id) do |camera|
+    send_json env, camera.storage_info
+  end
+end
+
 # /cameras/:id/config
 
 get "/cameras/:id/config" do |env|
