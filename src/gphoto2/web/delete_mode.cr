@@ -12,10 +12,10 @@ module GPhoto2::Web
 
     # Returns the mode named by the given query parameter *value*
     # (case-insensitive, `true` and `false` being accepted as the aliases
-    # of `on_success` and `never`), or `nil` if it doesn't name any.
+    # of `always` and `never`), or `nil` if it doesn't name any.
     def self.from_param?(value : String) : self?
       case value.downcase
-      when "true"  then OnSuccess
+      when "true"  then Always
       when "false" then Never
       else              parse?(value)
       end

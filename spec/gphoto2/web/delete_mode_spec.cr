@@ -12,11 +12,11 @@ describe DeleteMode do
 
     it "ignores the case" do
       DeleteMode.from_param?("ALWAYS").should eq(DeleteMode::Always)
-      DeleteMode.from_param?("True").should eq(DeleteMode::OnSuccess)
+      DeleteMode.from_param?("True").should eq(DeleteMode::Always)
     end
 
     it "accepts booleans as aliases" do
-      DeleteMode.from_param?("true").should eq(DeleteMode::OnSuccess)
+      DeleteMode.from_param?("true").should eq(DeleteMode::Always)
       DeleteMode.from_param?("false").should eq(DeleteMode::Never)
     end
 

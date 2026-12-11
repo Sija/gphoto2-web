@@ -88,7 +88,7 @@ The server can be configured with the following env variables (see [`.env.exampl
 
     | name     | value                                | description                                                                                                                                                                     |
     | -------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-    | `delete` | `never`<br>`on_success`<br>`always` | Deletes the image after capture: never (default), only when it's been sent in full (`true` works too), or always, even if sending it failed (i.e. the client went away mid-download) |
+    | `delete` | `never`<br>`on_success`<br>`always` | Deletes the image after capture: never (default), only when it's been sent in full, or always, even if sending it failed (i.e. the client went away mid-download; `true` works too) |
 
 - `GET /cameras/:id/preview`
 - `GET /cameras/:id/exit`
