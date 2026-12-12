@@ -68,3 +68,43 @@ describe GPhoto2::CameraStorageInfo do
     end
   end
 end
+
+private def range_widget(min, max, step, value)
+  GPhoto2.check! LibGPhoto2.gp_widget_new(LibGPhoto2::CameraWidgetType::Range, "Exposure", out ptr)
+  GPhoto2.check! LibGPhoto2.gp_widget_set_name(ptr, "exposure")
+  GPhoto2.check! LibGPhoto2.gp_widget_set_range(ptr, min, max, step)
+  float = LibC::Float.new(value)
+  GPhoto2.check! LibGPhoto2.gp_widget_set_value(ptr, pointerof(float))
+  GPhoto2::CameraWidget::Range.new(ptr, owned: true)
+end
+
+describe GPhoto2::CameraWidget::Range do
+  describe "#to_json" do
+    it "serializes the bounds and the step, without the choices" do
+      widget = range_widget(-3, 3, 0.5, 1)
+
+      JSON.parse(widget.to_json).should eq(JSON.parse(<<-JSON))
+        {
+          "name": "exposure",
+          "label": "Exposure",
+          "info": null,
+          "type": "Range",
+          "value": 1.0,
+          "begin": -3.0,
+          "end": 3.0,
+          "step": 0.5,
+          "readonly": false
+        }
+        JSON
+    end
+
+    it "serializes ranges with too many choices to list" do
+      widget = range_widget(0, Int32::MAX.to_f32, 1, 0)
+
+      json = JSON.parse(widget.to_json)
+      json["begin"].should eq(0.0)
+      json["step"].should eq(1.0)
+      json["choices"]?.should be_nil
+    end
+  end
+end
