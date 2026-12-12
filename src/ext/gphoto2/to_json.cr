@@ -117,7 +117,6 @@ module GPhoto2
           info:     info.presence,
           type:     type.to_s,
           value:    value?,
-          choices:  choices,
           begin:    range.begin,
           end:      range.end,
           step:     step,
