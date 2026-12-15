@@ -41,6 +41,13 @@ module GPhoto2::Web
          LibGPhoto2::GP_ERROR_DIRECTORY_NOT_FOUND,
          LibGPhoto2::GP_ERROR_FILE_NOT_FOUND
       HTTP::Status::NOT_FOUND
+    when LibGPhoto2::GP_ERROR_DIRECTORY_EXISTS,
+         LibGPhoto2::GP_ERROR_FILE_EXISTS
+      HTTP::Status::CONFLICT
+    when LibGPhoto2::GP_ERROR_NOT_SUPPORTED
+      HTTP::Status::NOT_IMPLEMENTED
+    when LibGPhoto2::GP_ERROR_NO_SPACE
+      HTTP::Status::INSUFFICIENT_STORAGE
     else
       HTTP::Status::INTERNAL_SERVER_ERROR
     end

@@ -81,6 +81,23 @@ describe GPhoto2::Web do
       end
     {% end %}
 
+    {% for code in %w[GP_ERROR_DIRECTORY_EXISTS GP_ERROR_FILE_EXISTS] %}
+      it "returns 409 for a gphoto2 error with code `{{ code.id }}`" do
+        error = GPhoto2::Error.new("Whatever", LibGPhoto2::{{ code.id }})
+        GPhoto2::Web.error_status(error).should eq HTTP::Status::CONFLICT
+      end
+    {% end %}
+
+    it "returns 501 for a gphoto2 error with code `GP_ERROR_NOT_SUPPORTED`" do
+      error = GPhoto2::Error.new("Unsupported operation", LibGPhoto2::GP_ERROR_NOT_SUPPORTED)
+      GPhoto2::Web.error_status(error).should eq HTTP::Status::NOT_IMPLEMENTED
+    end
+
+    it "returns 507 for a gphoto2 error with code `GP_ERROR_NO_SPACE`" do
+      error = GPhoto2::Error.new("Not enough space", LibGPhoto2::GP_ERROR_NO_SPACE)
+      GPhoto2::Web.error_status(error).should eq HTTP::Status::INSUFFICIENT_STORAGE
+    end
+
     it "returns 500 for other gphoto2 errors" do
       error = GPhoto2::Error.new("I/O problem", LibGPhoto2::GP_ERROR_IO)
       GPhoto2::Web.error_status(error).should eq HTTP::Status::INTERNAL_SERVER_ERROR
