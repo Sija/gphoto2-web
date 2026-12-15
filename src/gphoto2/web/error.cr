@@ -18,6 +18,10 @@ module GPhoto2::Web
       HTTP::Status::SERVICE_UNAVAILABLE
     when CameraNotFoundError
       HTTP::Status::NOT_FOUND
+    when ArgumentError, KeyError
+      # Raised for invalid or missing request parameters
+      # (i.e. setting values, query params, JSON body keys)
+      HTTP::Status::BAD_REQUEST
     when GPhoto2::Error
       error_status(error.code)
     else
@@ -30,6 +34,9 @@ module GPhoto2::Web
     case code
     when LibGPhoto2::GP_ERROR_CAMERA_BUSY
       HTTP::Status::SERVICE_UNAVAILABLE
+    when LibGPhoto2::GP_ERROR_BAD_PARAMETERS,
+         LibGPhoto2::GP_ERROR_PATH_NOT_ABSOLUTE
+      HTTP::Status::BAD_REQUEST
     when LibGPhoto2::GP_ERROR_MODEL_NOT_FOUND,
          LibGPhoto2::GP_ERROR_DIRECTORY_NOT_FOUND,
          LibGPhoto2::GP_ERROR_FILE_NOT_FOUND

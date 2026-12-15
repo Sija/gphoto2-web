@@ -64,6 +64,23 @@ describe GPhoto2::Web do
       GPhoto2::Web.error_status(error).should eq HTTP::Status::NOT_FOUND
     end
 
+    it "returns 400 for invalid arguments" do
+      GPhoto2::Web.error_status(ArgumentError.new("Width must be an integer"))
+        .should eq HTTP::Status::BAD_REQUEST
+    end
+
+    it "returns 400 for missing keys" do
+      GPhoto2::Web.error_status(KeyError.new(%(Missing hash key: "value")))
+        .should eq HTTP::Status::BAD_REQUEST
+    end
+
+    {% for code in %w[GP_ERROR_BAD_PARAMETERS GP_ERROR_PATH_NOT_ABSOLUTE] %}
+      it "returns 400 for a gphoto2 error with code `{{ code.id }}`" do
+        error = GPhoto2::Error.new("Whatever", LibGPhoto2::{{ code.id }})
+        GPhoto2::Web.error_status(error).should eq HTTP::Status::BAD_REQUEST
+      end
+    {% end %}
+
     it "returns 500 for other gphoto2 errors" do
       error = GPhoto2::Error.new("I/O problem", LibGPhoto2::GP_ERROR_IO)
       GPhoto2::Web.error_status(error).should eq HTTP::Status::INTERNAL_SERVER_ERROR
