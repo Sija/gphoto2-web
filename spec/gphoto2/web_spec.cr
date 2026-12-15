@@ -13,6 +13,20 @@ describe GPhoto2::Web do
       GPhoto2::Web.json_body!(context(%({"iso": 400}))).should eq({"iso" => 400})
     end
 
+    {
+      "an empty body"   => "",
+      "an empty object" => "{}",
+      "an array"        => %([{"iso": 400}]),
+      "a scalar"        => "42",
+      "null"            => "null",
+    }.each do |description, body|
+      it "raises `BadRequestError` for #{description}" do
+        expect_raises(GPhoto2::Web::BadRequestError, "Request body must be a non-empty JSON object") do
+          GPhoto2::Web.json_body!(context(body))
+        end
+      end
+    end
+
     it "raises `UnsupportedMediaTypeError` for a non-JSON body" do
       expect_raises(GPhoto2::Web::UnsupportedMediaTypeError, "Request body must be JSON") do
         GPhoto2::Web.json_body!(context("iso=400", "application/x-www-form-urlencoded"))

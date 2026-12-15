@@ -74,12 +74,19 @@ module GPhoto2::Web
 
   # Returns the JSON params of the request body (`env.params.json`).
   #
-  # Raises `UnsupportedMediaTypeError` unless the body is JSON (see `request_json?`).
+  # Raises `UnsupportedMediaTypeError` unless the body is JSON (see `request_json?`),
+  # or `BadRequestError` unless it's a non-empty JSON object.
   def self.json_body!(env : HTTP::Server::Context)
     request_json?(env.request) ||
       raise UnsupportedMediaTypeError.new("Request body must be JSON")
 
-    env.params.json
+    json = env.params.json
+    # Kemal ignores the JSON bodies other than an object or an array,
+    # putting the latter under the `_json` key, rather than the params
+    if json.empty? || json["_json"]?.is_a?(Array)
+      raise BadRequestError.new("Request body must be a non-empty JSON object")
+    end
+    json
   end
 
   # Returns the config widget of the given *camera* by its *name*, to be updated.
