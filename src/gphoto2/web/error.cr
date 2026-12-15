@@ -60,6 +60,12 @@ module GPhoto2::Web
   # (i.e. setting values, file names), so these are responded to with
   # `400 Bad Request`, while the ones raised elsewhere (i.e. by a bug)
   # are still responded to with `500 Internal Server Error`.
+  #
+  # NOTE: The block should be kept as narrow as possible, since the errors
+  # raised by a bug within it are responded to with `400 Bad Request` too.
+  # Some of the calls (i.e. `Camera#update`, `CameraFolder#put`) validate
+  # the values and perform the camera I/O at once, so these can't be told
+  # apart there.
   def self.as_bad_request(&)
     yield
   rescue ex : ArgumentError | KeyError

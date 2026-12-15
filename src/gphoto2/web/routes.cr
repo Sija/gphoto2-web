@@ -92,6 +92,8 @@ patch "/cameras/:id/config" do |env|
       end
     end
 
+    # Validates the values (raising `ArgumentError` or `KeyError`)
+    # and saves them, see `GPhoto2::Web.as_bad_request`
     GPhoto2::Web.as_bad_request do
       camera.update(values)
     end
@@ -130,6 +132,8 @@ patch "/cameras/:id/config/:widget" do |env|
       raise GPhoto2::Web::BadRequestError.new("Missing value")
     value = json["value"]
 
+    # Validates the values (raising `ArgumentError` or `KeyError`)
+    # and saves them, see `GPhoto2::Web.as_bad_request`
     GPhoto2::Web.as_bad_request do
       camera.update({widget => value})
     end
@@ -262,6 +266,8 @@ put "/cameras/:id/blob/*filepath" do |env|
     data = upload.tempfile.getb_to_end
 
     folder = camera.filesystem(filepath.dirname)
+    # Validates the file name and MIME type (raising `ArgumentError`)
+    # and uploads the file, see `GPhoto2::Web.as_bad_request`
     file = GPhoto2::Web.as_bad_request do
       folder.put(filepath.basename, data,
         mime_type: mime_type,
