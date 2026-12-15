@@ -22,8 +22,16 @@ module GPhoto2::Web
     case error
     when CameraBusyError
       HTTP::Status::SERVICE_UNAVAILABLE
-    when CameraNotFoundError, WidgetNotFoundError
+    when CameraNotFoundError, WidgetNotFoundError,
+         Kemal::Exceptions::RouteNotFound
       HTTP::Status::NOT_FOUND
+    when Kemal::Exceptions::BadRequest,
+         Kemal::Exceptions::InvalidQueryRequest
+      HTTP::Status::BAD_REQUEST
+    when Kemal::Exceptions::MethodNotAllowed
+      HTTP::Status::METHOD_NOT_ALLOWED
+    when Kemal::Exceptions::PayloadTooLarge
+      HTTP::Status::PAYLOAD_TOO_LARGE
     when ArgumentError, KeyError
       # Raised for invalid or missing request parameters
       # (i.e. setting values, query params, JSON body keys)
@@ -33,6 +41,13 @@ module GPhoto2::Web
     else
       HTTP::Status::INTERNAL_SERVER_ERROR
     end
+  end
+
+  # Returns whether the given *error* should be reported (i.e. to Sentry),
+  # which is the case for the unexpected ones only, responded to with
+  # `500 Internal Server Error` (see `.error_status`).
+  def self.report_error?(error : ::Exception) : Bool
+    error_status(error).internal_server_error?
   end
 
   # Returns the HTTP status to respond with for the given libgphoto2 error *code*.

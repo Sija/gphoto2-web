@@ -41,6 +41,23 @@ describe GPhoto2::Web do
   end
 
   describe ".error_status" do
+    {
+      {HTTP::Status::NOT_FOUND, ->(ctx : HTTP::Server::Context) { Kemal::Exceptions::RouteNotFound.new(ctx).as(Exception) }},
+      {HTTP::Status::BAD_REQUEST, ->(_ctx : HTTP::Server::Context) { Kemal::Exceptions::BadRequest.new.as(Exception) }},
+      {HTTP::Status::BAD_REQUEST, ->(_ctx : HTTP::Server::Context) { Kemal::Exceptions::InvalidQueryRequest.new.as(Exception) }},
+      {HTTP::Status::METHOD_NOT_ALLOWED, ->(ctx : HTTP::Server::Context) { Kemal::Exceptions::MethodNotAllowed.new(ctx, ["GET"]).as(Exception) }},
+      {HTTP::Status::PAYLOAD_TOO_LARGE, ->(_ctx : HTTP::Server::Context) { Kemal::Exceptions::PayloadTooLarge.new.as(Exception) }},
+    }.each do |status, build_error|
+      it "returns #{status.code} for `Kemal::Exceptions` errors" do
+        context = HTTP::Server::Context.new(
+          HTTP::Request.new("GET", "/"),
+          HTTP::Server::Response.new(IO::Memory.new))
+        error = build_error.call(context)
+
+        GPhoto2::Web.error_status(error).should eq status
+      end
+    end
+
     it "returns 503 for a busy camera" do
       GPhoto2::Web.error_status(GPhoto2::Web::CameraBusyError.new)
         .should eq HTTP::Status::SERVICE_UNAVAILABLE
@@ -121,6 +138,26 @@ describe GPhoto2::Web do
     it "returns 500 for generic errors, even when mentioning \"not found\"" do
       GPhoto2::Web.error_status(Exception.new("Library not found"))
         .should eq HTTP::Status::INTERNAL_SERVER_ERROR
+    end
+  end
+
+  describe ".report_error?" do
+    it "returns true for unexpected errors" do
+      GPhoto2::Web.report_error?(Exception.new("Oops")).should be_true
+      GPhoto2::Web.report_error?(GPhoto2::Error.new("I/O problem", LibGPhoto2::GP_ERROR_IO)).should be_true
+    end
+
+    it "returns false for errors caused by the client" do
+      GPhoto2::Web.report_error?(GPhoto2::Web::CameraNotFoundError.new).should be_false
+      GPhoto2::Web.report_error?(GPhoto2::Web::WidgetNotFoundError.new("foo")).should be_false
+      GPhoto2::Web.report_error?(ArgumentError.new("Width must be positive")).should be_false
+      GPhoto2::Web.report_error?(Kemal::Exceptions::PayloadTooLarge.new).should be_false
+    end
+
+    it "returns false for errors caused by the camera state" do
+      GPhoto2::Web.report_error?(GPhoto2::Web::CameraBusyError.new).should be_false
+      GPhoto2::Web.report_error?(GPhoto2::Error.new("Camera busy", LibGPhoto2::GP_ERROR_CAMERA_BUSY)).should be_false
+      GPhoto2::Web.report_error?(GPhoto2::Error.new("Not enough space", LibGPhoto2::GP_ERROR_NO_SPACE)).should be_false
     end
   end
 end
