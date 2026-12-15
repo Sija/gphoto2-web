@@ -53,8 +53,8 @@ module GPhoto2::Web
     end
   end
 
-  # Yields, re-raising the `ArgumentError` and `KeyError` raised within
-  # the block as `BadRequestError`, keeping the original error as its cause.
+  # Yields, re-raising the `ArgumentError` raised within the block
+  # as `BadRequestError`, keeping the original error as its cause.
   #
   # Meant to wrap the calls validating the values given by the client
   # (i.e. setting values, file names), so these are responded to with
@@ -68,7 +68,7 @@ module GPhoto2::Web
   # apart there.
   def self.as_bad_request(&)
     yield
-  rescue ex : ArgumentError | KeyError
+  rescue ex : ArgumentError
     raise BadRequestError.new(ex.message, ex)
   end
 

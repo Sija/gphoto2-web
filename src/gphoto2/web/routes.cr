@@ -87,12 +87,17 @@ patch "/cameras/:id/config" do |env|
   GPhoto2::Web.camera_by_id(id) do |camera|
     values = env.params.json
     values.each_key do |key|
-      if camera.config[key]?.try(&.readonly?)
+      # Unknown widgets given in the body make the request invalid,
+      # rather than the resource missing (see `WidgetNotFoundError`)
+      widget = camera.config[key]? ||
+               raise GPhoto2::Web::BadRequestError.new("Widget not found: #{key}")
+
+      if widget.readonly?
         raise GPhoto2::Web::WidgetReadOnlyError.new(key)
       end
     end
 
-    # Validates the values (raising `ArgumentError` or `KeyError`)
+    # Validates the values (raising `ArgumentError`)
     # and saves them, see `GPhoto2::Web.as_bad_request`
     GPhoto2::Web.as_bad_request do
       camera.update(values)
@@ -132,7 +137,7 @@ patch "/cameras/:id/config/:widget" do |env|
       raise GPhoto2::Web::BadRequestError.new("Missing value")
     value = json["value"]
 
-    # Validates the values (raising `ArgumentError` or `KeyError`)
+    # Validates the values (raising `ArgumentError`)
     # and saves them, see `GPhoto2::Web.as_bad_request`
     GPhoto2::Web.as_bad_request do
       camera.update({widget => value})

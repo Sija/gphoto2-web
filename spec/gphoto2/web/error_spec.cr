@@ -45,17 +45,18 @@ describe GPhoto2::Web do
       GPhoto2::Web.as_bad_request { 42 }.should eq 42
     end
 
-    {% for klass in %w[ArgumentError KeyError] %}
-      it "re-raises `{{ klass.id }}` as `BadRequestError`, keeping its cause" do
-        cause = {{ klass.id }}.new("Invalid name")
-        error = expect_raises(GPhoto2::Web::BadRequestError, "Invalid name") do
-          GPhoto2::Web.as_bad_request { raise cause }
-        end
-        error.cause.should be cause
+    it "re-raises `ArgumentError` as `BadRequestError`, keeping its cause" do
+      cause = ArgumentError.new("Invalid name")
+      error = expect_raises(GPhoto2::Web::BadRequestError, "Invalid name") do
+        GPhoto2::Web.as_bad_request { raise cause }
       end
-    {% end %}
+      error.cause.should be cause
+    end
 
     it "doesn't re-raise other errors" do
+      expect_raises(KeyError, "Missing hash key") do
+        GPhoto2::Web.as_bad_request { raise KeyError.new(%(Missing hash key: "foo")) }
+      end
       expect_raises(GPhoto2::Error, "I/O problem") do
         GPhoto2::Web.as_bad_request { raise GPhoto2::Error.new("I/O problem", LibGPhoto2::GP_ERROR_IO) }
       end
