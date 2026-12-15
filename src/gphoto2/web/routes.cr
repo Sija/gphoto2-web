@@ -294,10 +294,10 @@ end
     Kemal::Utils.append_vary(env.response.headers, "Accept")
 
     if request_accepts_json?(env.request)
-      send_json env, GPhoto2::Web.error_payload(err)
+      send_json env, GPhoto2::Web.error_payload(err, env.response.status)
     else
       env.response.content_type = "text/plain"
-      err.message
+      GPhoto2::Web.error_message(err, env.response.status)
     end
   end
 {% end %}
@@ -311,7 +311,7 @@ error 500 do |env, err|
   Kemal::Utils.append_vary(env.response.headers, "Accept")
 
   if request_accepts_json?(env.request)
-    send_json env, GPhoto2::Web.error_payload(err)
+    send_json env, GPhoto2::Web.error_payload(err, status)
   else
     send_html env, Kemal::ExceptionPage.new(env, err)
   end

@@ -59,16 +59,24 @@ module GPhoto2::Web
     end
   end
 
+  # Returns the message of the given *error*, falling back to
+  # the description of the response *status* if it's blank.
+  def self.error_message(error : ::Exception, status : HTTP::Status = error_status(error)) : String
+    error.message.presence || status.description || status.to_s
+  end
+
   # Returns the JSON-serializable error payload for the given *error*:
   # `{error: {message: String, code: Int32}}` for `GPhoto2::Error`
   # (carrying the libgphoto2 error code), and `{error: {message: String}}`
-  # otherwise.
-  def self.error_payload(error : ::Exception)
+  # otherwise (see `.error_message` for the message used).
+  def self.error_payload(error : ::Exception, status : HTTP::Status = error_status(error))
+    message = error_message(error, status)
+
     case error
     when GPhoto2::Error
-      error_payload(error.message.to_s, error.code)
+      error_payload(message, error.code)
     else
-      error_payload(error.message.to_s)
+      error_payload(message)
     end
   end
 

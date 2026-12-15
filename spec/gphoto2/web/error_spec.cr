@@ -7,9 +7,14 @@ describe GPhoto2::Web do
       payload.to_json.should eq %({"error":{"message":"Missing file"}})
     end
 
-    it "returns an empty message for a generic error without one" do
+    it "falls back to the status description for a generic error without a message" do
       payload = GPhoto2::Web.error_payload(Exception.new)
-      payload.to_json.should eq %({"error":{"message":""}})
+      payload.to_json.should eq %({"error":{"message":"Internal Server Error"}})
+    end
+
+    it "falls back to the given status description for an error with a blank message" do
+      payload = GPhoto2::Web.error_payload(Exception.new(" "), HTTP::Status::BAD_REQUEST)
+      payload.to_json.should eq %({"error":{"message":"Bad Request"}})
     end
 
     it "returns the message and the code for a gphoto2 error" do
@@ -17,9 +22,9 @@ describe GPhoto2::Web do
       payload.to_json.should eq %({"error":{"message":"I/O problem","code":-7}})
     end
 
-    it "returns an empty message for a gphoto2 error without one" do
-      payload = GPhoto2::Web.error_payload(GPhoto2::Error.new(nil, -7))
-      payload.to_json.should eq %({"error":{"message":"","code":-7}})
+    it "falls back to the status description for a gphoto2 error without a message" do
+      payload = GPhoto2::Web.error_payload(GPhoto2::Error.new(nil, LibGPhoto2::GP_ERROR_FILE_NOT_FOUND))
+      payload.to_json.should eq %({"error":{"message":"Not Found","code":-108}})
     end
 
     it "returns the message and the code for a gphoto2 context error" do
