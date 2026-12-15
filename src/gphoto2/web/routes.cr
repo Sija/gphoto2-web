@@ -282,15 +282,10 @@ error 404 do |env|
 end
 
 error 500 do |env, err|
-  case
-  when err.is_a?(GPhoto2::Web::CameraBusyError)
-    env.response.status = :service_unavailable
-    env.response.headers["Retry-After"] = "1"
-  when err.message.try &.matches? /not found/i
-    env.response.status = :not_found
-  else
-    env.response.status = :internal_server_error
-  end
+  status = GPhoto2::Web.error_status(err)
+
+  env.response.status = status
+  env.response.headers["Retry-After"] = "1" if status.service_unavailable?
 
   Kemal::Utils.append_vary(env.response.headers, "Accept")
 

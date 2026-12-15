@@ -11,6 +11,34 @@ module GPhoto2::Web
     end
   end
 
+  # Returns the HTTP status to respond with for the given *error*.
+  def self.error_status(error : ::Exception) : HTTP::Status
+    case error
+    when CameraBusyError
+      HTTP::Status::SERVICE_UNAVAILABLE
+    when CameraNotFoundError
+      HTTP::Status::NOT_FOUND
+    when GPhoto2::Error
+      error_status(error.code)
+    else
+      HTTP::Status::INTERNAL_SERVER_ERROR
+    end
+  end
+
+  # Returns the HTTP status to respond with for the given libgphoto2 error *code*.
+  def self.error_status(code : Int32) : HTTP::Status
+    case code
+    when LibGPhoto2::GP_ERROR_CAMERA_BUSY
+      HTTP::Status::SERVICE_UNAVAILABLE
+    when LibGPhoto2::GP_ERROR_MODEL_NOT_FOUND,
+         LibGPhoto2::GP_ERROR_DIRECTORY_NOT_FOUND,
+         LibGPhoto2::GP_ERROR_FILE_NOT_FOUND
+      HTTP::Status::NOT_FOUND
+    else
+      HTTP::Status::INTERNAL_SERVER_ERROR
+    end
+  end
+
   # Returns the JSON-serializable error payload for the given *error*:
   # `{error: {message: String, code: Int32}}` for `GPhoto2::Error`
   # (carrying the libgphoto2 error code), and `{error: {message: String}}`

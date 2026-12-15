@@ -34,4 +34,44 @@ describe GPhoto2::Web do
       payload.to_json.should eq %({"error":{"message":"Not found"}})
     end
   end
+
+  describe ".error_status" do
+    it "returns 503 for a busy camera" do
+      GPhoto2::Web.error_status(GPhoto2::Web::CameraBusyError.new)
+        .should eq HTTP::Status::SERVICE_UNAVAILABLE
+    end
+
+    it "returns 404 for a missing camera" do
+      GPhoto2::Web.error_status(GPhoto2::Web::CameraNotFoundError.new)
+        .should eq HTTP::Status::NOT_FOUND
+    end
+
+    it "returns 503 for a gphoto2 busy camera error" do
+      error = GPhoto2::Error.new("Camera busy", LibGPhoto2::GP_ERROR_CAMERA_BUSY)
+      GPhoto2::Web.error_status(error).should eq HTTP::Status::SERVICE_UNAVAILABLE
+    end
+
+    {% for code in %w[GP_ERROR_MODEL_NOT_FOUND GP_ERROR_DIRECTORY_NOT_FOUND GP_ERROR_FILE_NOT_FOUND] %}
+      it "returns 404 for a gphoto2 error with code `{{ code.id }}`" do
+        error = GPhoto2::Error.new("Whatever", LibGPhoto2::{{ code.id }})
+        GPhoto2::Web.error_status(error).should eq HTTP::Status::NOT_FOUND
+      end
+    {% end %}
+
+    it "relies on the code of a gphoto2 context error, not its message" do
+      cause = GPhoto2::Error.new("File not found", LibGPhoto2::GP_ERROR_FILE_NOT_FOUND)
+      error = GPhoto2::Context::Error.new("No such object", cause.code, cause)
+      GPhoto2::Web.error_status(error).should eq HTTP::Status::NOT_FOUND
+    end
+
+    it "returns 500 for other gphoto2 errors" do
+      error = GPhoto2::Error.new("I/O problem", LibGPhoto2::GP_ERROR_IO)
+      GPhoto2::Web.error_status(error).should eq HTTP::Status::INTERNAL_SERVER_ERROR
+    end
+
+    it "returns 500 for generic errors, even when mentioning \"not found\"" do
+      GPhoto2::Web.error_status(Exception.new("Library not found"))
+        .should eq HTTP::Status::INTERNAL_SERVER_ERROR
+    end
+  end
 end
