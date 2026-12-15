@@ -54,6 +54,9 @@ end
 # Returns whether the *request* body is JSON, as told by `Kemal::ParamParser`
 # (`application/json`, or a structured syntax suffix type, i.e. `application/ld+json`),
 # which otherwise leaves the JSON params (`env.params.json`) empty.
+#
+# NOTE: Mirrors the private `Kemal::ParamParser#json_body?`, so it has to be
+# kept in sync with it when upgrading Kemal.
 def request_json?(request) : Bool
   return false unless content_type = request.headers["Content-Type"]?
 
