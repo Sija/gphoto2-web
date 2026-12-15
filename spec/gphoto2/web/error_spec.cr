@@ -46,6 +46,11 @@ describe GPhoto2::Web do
         .should eq HTTP::Status::NOT_FOUND
     end
 
+    it "returns 404 for a missing widget" do
+      GPhoto2::Web.error_status(GPhoto2::Web::WidgetNotFoundError.new("foo"))
+        .should eq HTTP::Status::NOT_FOUND
+    end
+
     it "returns 503 for a gphoto2 busy camera error" do
       error = GPhoto2::Error.new("Camera busy", LibGPhoto2::GP_ERROR_CAMERA_BUSY)
       GPhoto2::Web.error_status(error).should eq HTTP::Status::SERVICE_UNAVAILABLE

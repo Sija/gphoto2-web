@@ -5,6 +5,12 @@ module GPhoto2::Web
     end
   end
 
+  class WidgetNotFoundError < Exception
+    def initialize(name : String)
+      super("Widget not found: #{name}")
+    end
+  end
+
   class CameraBusyError < Exception
     def initialize
       super("Camera is busy")
@@ -16,7 +22,7 @@ module GPhoto2::Web
     case error
     when CameraBusyError
       HTTP::Status::SERVICE_UNAVAILABLE
-    when CameraNotFoundError
+    when CameraNotFoundError, WidgetNotFoundError
       HTTP::Status::NOT_FOUND
     when ArgumentError, KeyError
       # Raised for invalid or missing request parameters

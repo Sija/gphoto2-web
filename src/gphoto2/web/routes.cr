@@ -97,7 +97,10 @@ get "/cameras/:id/config/:widget" do |env|
   widget = env.params.url["widget"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    send_json env, camera.config[widget]
+    config = camera.config[widget]? ||
+             raise GPhoto2::Web::WidgetNotFoundError.new(widget)
+
+    send_json env, config
   end
 end
 
@@ -107,6 +110,9 @@ patch "/cameras/:id/config/:widget" do |env|
   value = env.params.json["value"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
+    camera.config.has_key?(widget) ||
+      raise GPhoto2::Web::WidgetNotFoundError.new(widget)
+
     camera.update({widget => value})
   end
   send_204 env
