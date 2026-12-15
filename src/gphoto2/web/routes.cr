@@ -109,14 +109,15 @@ end
 patch "/cameras/:id/config/:widget" do |env|
   id = env.params.url["id"]
   widget = env.params.url["widget"]
-  json = env.params.json
-  json.has_key?("value") ||
-    raise GPhoto2::Web::BadRequestError.new("Missing value")
-  value = json["value"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
     camera.config.has_key?(widget) ||
       raise GPhoto2::Web::WidgetNotFoundError.new(widget)
+
+    json = env.params.json
+    json.has_key?("value") ||
+      raise GPhoto2::Web::BadRequestError.new("Missing value")
+    value = json["value"]
 
     GPhoto2::Web.as_bad_request do
       camera.update({widget => value})
