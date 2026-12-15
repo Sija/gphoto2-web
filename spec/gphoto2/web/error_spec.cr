@@ -178,6 +178,17 @@ describe GPhoto2::Web do
   end
 
   describe ".report_error?" do
+    it "can be used as `Raven::Configuration#should_capture`" do
+      config = Raven::Configuration.new
+      config.should_capture = ->GPhoto2::Web.report_error?(Exception | String)
+      config.should_capture.try(&.call(GPhoto2::Web::CameraBusyError.new)).should be_false
+      config.should_capture.try(&.call(Exception.new("Oops"))).should be_true
+    end
+
+    it "returns true for messages" do
+      GPhoto2::Web.report_error?("Something happened").should be_true
+    end
+
     it "returns true for unexpected errors" do
       GPhoto2::Web.report_error?(Exception.new("Oops")).should be_true
       GPhoto2::Web.report_error?(GPhoto2::Error.new("I/O problem", LibGPhoto2::GP_ERROR_IO)).should be_true

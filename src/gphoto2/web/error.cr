@@ -95,8 +95,11 @@ module GPhoto2::Web
 
   # Returns whether the given *error* should be reported (i.e. to Sentry),
   # which is the case for the unexpected ones only, responded to with
-  # `500 Internal Server Error` (see `.error_status`).
-  def self.report_error?(error : ::Exception) : Bool
+  # `500 Internal Server Error` (see `.error_status`), as well as for
+  # the messages (allowing its use as `Raven::Configuration#should_capture`).
+  def self.report_error?(error : ::Exception | String) : Bool
+    return true if error.is_a?(String)
+
     # Raised by Kemal for a route responding with a status having an error
     # handler, rather than an actual error (and carrying no status itself)
     return false if error.is_a?(Kemal::Exceptions::CustomException)
