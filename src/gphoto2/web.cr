@@ -89,12 +89,19 @@ module GPhoto2::Web
     json
   end
 
+  # Returns the config widget of the given *camera* by its *name*.
+  #
+  # Raises `WidgetNotFoundError` if it doesn't exist.
+  def self.widget!(camera : Camera, name : String) : CameraWidget::Base
+    camera.config[name]? || raise WidgetNotFoundError.new(name)
+  end
+
   # Returns the config widget of the given *camera* by its *name*, to be updated.
   #
   # Raises `WidgetNotFoundError` if it doesn't exist,
   # or `WidgetReadOnlyError` if it's read-only.
   def self.writable_widget!(camera : Camera, name : String) : CameraWidget::Base
-    widget = camera.config[name]? || raise WidgetNotFoundError.new(name)
+    widget = widget!(camera, name)
     raise WidgetReadOnlyError.new(name) if widget.readonly?
     widget
   end

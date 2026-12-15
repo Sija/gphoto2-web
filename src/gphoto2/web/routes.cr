@@ -112,10 +112,7 @@ get "/cameras/:id/config/:widget" do |env|
   widget = env.params.url["widget"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    config = camera.config[widget]? ||
-             raise GPhoto2::Web::WidgetNotFoundError.new(widget)
-
-    send_json env, config
+    send_json env, GPhoto2::Web.widget!(camera, widget)
   end
 end
 
