@@ -287,6 +287,21 @@ error 404 do |env|
   end
 end
 
+# Errors responded to by Kemal itself, i.e. an unparseable request body,
+# an unsupported request method or a request payload being too large
+{% for status in %i[bad_request method_not_allowed payload_too_large] %}
+  error :{{ status.id }} do |env, err|
+    Kemal::Utils.append_vary(env.response.headers, "Accept")
+
+    if request_accepts_json?(env.request)
+      send_json env, GPhoto2::Web.error_payload(err)
+    else
+      env.response.content_type = "text/plain"
+      err.message
+    end
+  end
+{% end %}
+
 error 500 do |env, err|
   status = GPhoto2::Web.error_status(err)
 
