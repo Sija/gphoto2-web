@@ -133,9 +133,9 @@ describe GPhoto2::Web do
     end
 
     {% for code in %w[GP_ERROR_BAD_PARAMETERS GP_ERROR_PATH_NOT_ABSOLUTE] %}
-      it "returns 400 for a gphoto2 error with code `{{ code.id }}`" do
+      it "returns 500 for a gphoto2 error with code `{{ code.id }}`" do
         error = GPhoto2::Error.new("Whatever", LibGPhoto2::{{ code.id }})
-        GPhoto2::Web.error_status(error).should eq HTTP::Status::BAD_REQUEST
+        GPhoto2::Web.error_status(error).should eq HTTP::Status::INTERNAL_SERVER_ERROR
       end
     {% end %}
 

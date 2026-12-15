@@ -76,9 +76,6 @@ module GPhoto2::Web
       HTTP::Status::SERVICE_UNAVAILABLE
     when LibGPhoto2::GP_ERROR_TIMEOUT
       HTTP::Status::GATEWAY_TIMEOUT
-    when LibGPhoto2::GP_ERROR_BAD_PARAMETERS,
-         LibGPhoto2::GP_ERROR_PATH_NOT_ABSOLUTE
-      HTTP::Status::BAD_REQUEST
     when LibGPhoto2::GP_ERROR_DIRECTORY_NOT_FOUND,
          LibGPhoto2::GP_ERROR_FILE_NOT_FOUND
       HTTP::Status::NOT_FOUND
