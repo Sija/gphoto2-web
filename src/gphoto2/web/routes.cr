@@ -85,6 +85,9 @@ patch "/cameras/:id/config" do |env|
   id = env.params.url["id"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
+    request_json?(env.request) ||
+      raise GPhoto2::Web::UnsupportedMediaTypeError.new("Request body must be JSON")
+
     values = env.params.json
     values.each_key do |key|
       GPhoto2::Web.writable_widget!(camera, key)
@@ -123,6 +126,9 @@ patch "/cameras/:id/config/:widget" do |env|
 
   GPhoto2::Web.camera_by_id(id) do |camera|
     GPhoto2::Web.writable_widget!(camera, widget)
+
+    request_json?(env.request) ||
+      raise GPhoto2::Web::UnsupportedMediaTypeError.new("Request body must be JSON")
 
     json = env.params.json
     json.has_key?("value") ||

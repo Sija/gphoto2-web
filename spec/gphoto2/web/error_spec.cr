@@ -86,6 +86,11 @@ describe GPhoto2::Web do
         .should eq HTTP::Status::CONFLICT
     end
 
+    it "returns 415 for an unsupported media type" do
+      GPhoto2::Web.error_status(GPhoto2::Web::UnsupportedMediaTypeError.new)
+        .should eq HTTP::Status::UNSUPPORTED_MEDIA_TYPE
+    end
+
     it "returns 503 for a busy camera" do
       GPhoto2::Web.error_status(GPhoto2::Web::CameraBusyError.new)
         .should eq HTTP::Status::SERVICE_UNAVAILABLE

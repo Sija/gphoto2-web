@@ -36,6 +36,13 @@ module GPhoto2::Web
     end
   end
 
+  # Raised for a request body of an unsupported media type.
+  class UnsupportedMediaTypeError < HTTPError
+    def status : HTTP::Status
+      HTTP::Status::UNSUPPORTED_MEDIA_TYPE
+    end
+  end
+
   # Raised for invalid or missing request parameters.
   class BadRequestError < HTTPError
     def status : HTTP::Status
