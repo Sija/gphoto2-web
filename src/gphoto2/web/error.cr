@@ -4,6 +4,13 @@ module GPhoto2::Web
     # Returns the HTTP status to respond with.
     abstract def status : HTTP::Status
 
+    # Defines `#status`, returning the given *status* (i.e. `http_status :not_found`).
+    private macro http_status(status)
+      def status : HTTP::Status
+        HTTP::Status::{{ status.id.upcase }}
+      end
+    end
+
     # Returns how long the client should wait before retrying the request,
     # if it's worth retrying at all (see `GPhoto2::Web.retry_after`).
     def retry_after : Time::Span?
@@ -15,9 +22,7 @@ module GPhoto2::Web
       super("Camera not found")
     end
 
-    def status : HTTP::Status
-      HTTP::Status::NOT_FOUND
-    end
+    http_status :not_found
   end
 
   class WidgetNotFoundError < HTTPError
@@ -25,9 +30,7 @@ module GPhoto2::Web
       super("Widget not found: #{name}")
     end
 
-    def status : HTTP::Status
-      HTTP::Status::NOT_FOUND
-    end
+    http_status :not_found
   end
 
   # Raised for an attempt to update a read-only widget.
@@ -36,23 +39,17 @@ module GPhoto2::Web
       super("Widget is read-only: #{name}")
     end
 
-    def status : HTTP::Status
-      HTTP::Status::CONFLICT
-    end
+    http_status :conflict
   end
 
   # Raised for a request body of an unsupported media type.
   class UnsupportedMediaTypeError < HTTPError
-    def status : HTTP::Status
-      HTTP::Status::UNSUPPORTED_MEDIA_TYPE
-    end
+    http_status :unsupported_media_type
   end
 
   # Raised for invalid or missing request parameters.
   class BadRequestError < HTTPError
-    def status : HTTP::Status
-      HTTP::Status::BAD_REQUEST
-    end
+    http_status :bad_request
   end
 
   class CameraBusyError < HTTPError
@@ -60,9 +57,7 @@ module GPhoto2::Web
       super("Camera is busy")
     end
 
-    def status : HTTP::Status
-      HTTP::Status::SERVICE_UNAVAILABLE
-    end
+    http_status :service_unavailable
 
     # The camera gets released as soon as the request using it is done.
     def retry_after : Time::Span?
