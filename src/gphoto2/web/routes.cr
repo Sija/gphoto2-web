@@ -22,7 +22,7 @@ get "/cameras/:id/capture" do |env|
   delete = GPhoto2::Web::DeleteMode::Never
 
   if value = env.params.query["delete"]?.presence
-    delete = GPhoto2::Web::DeleteMode.from_param?(value) || raise ArgumentError.new \
+    delete = GPhoto2::Web::DeleteMode.from_param?(value) || raise GPhoto2::Web::BadRequestError.new \
       "Delete must be one of: #{GPhoto2::Web::DeleteMode.values.join(", ", &.to_s.underscore)}"
   end
 
@@ -85,7 +85,9 @@ patch "/cameras/:id/config" do |env|
   id = env.params.url["id"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    camera.update(env.params.json)
+    GPhoto2::Web.as_bad_request do
+      camera.update(env.params.json)
+    end
   end
   send_204 env
 end
@@ -107,13 +109,18 @@ end
 patch "/cameras/:id/config/:widget" do |env|
   id = env.params.url["id"]
   widget = env.params.url["widget"]
-  value = env.params.json["value"]
+  json = env.params.json
+  json.has_key?("value") ||
+    raise GPhoto2::Web::BadRequestError.new("Missing value")
+  value = json["value"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
     camera.config.has_key?(widget) ||
       raise GPhoto2::Web::WidgetNotFoundError.new(widget)
 
-    camera.update({widget => value})
+    GPhoto2::Web.as_bad_request do
+      camera.update({widget => value})
+    end
   end
   send_204 env
 end
@@ -155,9 +162,10 @@ put "/cameras/:id/fs/*path" do |env|
   path = Path.posix("/", path)
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    folder = camera
-      .filesystem(path.dirname)
-      .mkdir(path.basename)
+    parent = camera.filesystem(path.dirname)
+    folder = GPhoto2::Web.as_bad_request do
+      parent.mkdir(path.basename)
+    end
 
     send_json env, folder
   end
@@ -172,24 +180,26 @@ get "/cameras/:id/blob/*filepath" do |env|
   query_params = env.params.query
 
   if format = query_params["format"]?.presence
-    format = ImageOutputFormat.parse?(format) || raise ArgumentError.new \
+    format = ImageOutputFormat.parse?(format) || raise GPhoto2::Web::BadRequestError.new \
       "Format must be one of: #{ImageOutputFormat.values.join(", ", &.to_s.underscore)}"
   end
 
   if width = query_params["width"]?.presence
-    width = width.to_i? || raise ArgumentError.new("Width must be an integer")
-    width.positive? || raise ArgumentError.new("Width must be positive")
+    width = width.to_i? || raise GPhoto2::Web::BadRequestError.new("Width must be an integer")
+    width.positive? || raise GPhoto2::Web::BadRequestError.new("Width must be positive")
   end
   if height = query_params["height"]?.presence
-    height = height.to_i? || raise ArgumentError.new("Height must be an integer")
-    height.positive? || raise ArgumentError.new("Height must be positive")
+    height = height.to_i? || raise GPhoto2::Web::BadRequestError.new("Height must be an integer")
+    height.positive? || raise GPhoto2::Web::BadRequestError.new("Height must be positive")
   end
 
   download = query_params["download"]? == "true"
   disposition = "attachment" if download
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    file = camera.blob(filepath)
+    file = GPhoto2::Web.as_bad_request do
+      camera.blob(filepath)
+    end
 
     Kemal::Utils.append_vary(env.response.headers, "Accept")
 
@@ -215,9 +225,10 @@ delete "/cameras/:id/blob/*filepath" do |env|
   filepath = env.params.url["filepath"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    camera
-      .blob(filepath)
-      .delete
+    file = GPhoto2::Web.as_bad_request do
+      camera.blob(filepath)
+    end
+    file.delete
   end
   send_204 env
 end
@@ -229,7 +240,7 @@ put "/cameras/:id/blob/*filepath" do |env|
 
   upload =
     env.params.files["file"]? ||
-      raise ArgumentError.new("Missing file")
+      raise GPhoto2::Web::BadRequestError.new("Missing file")
 
   mime_type =
     upload.headers["Content-Type"]? ||
@@ -238,12 +249,13 @@ put "/cameras/:id/blob/*filepath" do |env|
   GPhoto2::Web.camera_by_id(id) do |camera|
     data = upload.tempfile.getb_to_end
 
-    file = camera
-      .filesystem(filepath.dirname)
-      .put(filepath.basename, data,
+    folder = camera.filesystem(filepath.dirname)
+    file = GPhoto2::Web.as_bad_request do
+      folder.put(filepath.basename, data,
         mime_type: mime_type,
         mtime: upload.modification_time,
       )
+    end
 
     Kemal::Utils.append_vary(env.response.headers, "Accept")
 

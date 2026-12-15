@@ -11,10 +11,27 @@ module GPhoto2::Web
     end
   end
 
+  # Raised for invalid or missing request parameters.
+  class BadRequestError < Exception
+  end
+
   class CameraBusyError < Exception
     def initialize
       super("Camera is busy")
     end
+  end
+
+  # Yields, re-raising the `ArgumentError` and `KeyError` raised within
+  # the block as `BadRequestError`, keeping the original error as its cause.
+  #
+  # Meant to wrap the calls validating the values given by the client
+  # (i.e. setting values, file names), so these are responded to with
+  # `400 Bad Request`, while the ones raised elsewhere (i.e. by a bug)
+  # are still responded to with `500 Internal Server Error`.
+  def self.as_bad_request(&)
+    yield
+  rescue ex : ArgumentError | KeyError
+    raise BadRequestError.new(ex.message, ex)
   end
 
   # Returns the HTTP status to respond with for the given *error*.
@@ -32,9 +49,7 @@ module GPhoto2::Web
       HTTP::Status::METHOD_NOT_ALLOWED
     when Kemal::Exceptions::PayloadTooLarge
       HTTP::Status::PAYLOAD_TOO_LARGE
-    when ArgumentError, KeyError
-      # Raised for invalid or missing request parameters
-      # (i.e. setting values, query params, JSON body keys)
+    when BadRequestError
       HTTP::Status::BAD_REQUEST
     when GPhoto2::Error
       error_status(error.code)

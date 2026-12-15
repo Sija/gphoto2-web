@@ -40,6 +40,28 @@ describe GPhoto2::Web do
     end
   end
 
+  describe ".as_bad_request" do
+    it "returns the value of the block" do
+      GPhoto2::Web.as_bad_request { 42 }.should eq 42
+    end
+
+    {% for klass in %w[ArgumentError KeyError] %}
+      it "re-raises `{{ klass.id }}` as `BadRequestError`, keeping its cause" do
+        cause = {{ klass.id }}.new("Invalid name")
+        error = expect_raises(GPhoto2::Web::BadRequestError, "Invalid name") do
+          GPhoto2::Web.as_bad_request { raise cause }
+        end
+        error.cause.should be cause
+      end
+    {% end %}
+
+    it "doesn't re-raise other errors" do
+      expect_raises(GPhoto2::Error, "I/O problem") do
+        GPhoto2::Web.as_bad_request { raise GPhoto2::Error.new("I/O problem", LibGPhoto2::GP_ERROR_IO) }
+      end
+    end
+  end
+
   describe ".error_status" do
     {
       {HTTP::Status::NOT_FOUND, ->(ctx : HTTP::Server::Context) { Kemal::Exceptions::RouteNotFound.new(ctx).as(Exception) }},
@@ -91,14 +113,16 @@ describe GPhoto2::Web do
       GPhoto2::Web.error_status(error).should eq HTTP::Status::NOT_FOUND
     end
 
-    it "returns 400 for invalid arguments" do
-      GPhoto2::Web.error_status(ArgumentError.new("Width must be an integer"))
+    it "returns 400 for invalid request parameters" do
+      GPhoto2::Web.error_status(GPhoto2::Web::BadRequestError.new("Width must be an integer"))
         .should eq HTTP::Status::BAD_REQUEST
     end
 
-    it "returns 400 for missing keys" do
-      GPhoto2::Web.error_status(KeyError.new(%(Missing hash key: "value")))
-        .should eq HTTP::Status::BAD_REQUEST
+    it "returns 500 for invalid arguments and missing keys not raised for request parameters" do
+      GPhoto2::Web.error_status(ArgumentError.new("Negative size"))
+        .should eq HTTP::Status::INTERNAL_SERVER_ERROR
+      GPhoto2::Web.error_status(KeyError.new(%(Missing hash key: "foo")))
+        .should eq HTTP::Status::INTERNAL_SERVER_ERROR
     end
 
     {% for code in %w[GP_ERROR_BAD_PARAMETERS GP_ERROR_PATH_NOT_ABSOLUTE] %}
@@ -150,7 +174,7 @@ describe GPhoto2::Web do
     it "returns false for errors caused by the client" do
       GPhoto2::Web.report_error?(GPhoto2::Web::CameraNotFoundError.new).should be_false
       GPhoto2::Web.report_error?(GPhoto2::Web::WidgetNotFoundError.new("foo")).should be_false
-      GPhoto2::Web.report_error?(ArgumentError.new("Width must be positive")).should be_false
+      GPhoto2::Web.report_error?(GPhoto2::Web::BadRequestError.new("Width must be positive")).should be_false
       GPhoto2::Web.report_error?(Kemal::Exceptions::PayloadTooLarge.new).should be_false
     end
 
