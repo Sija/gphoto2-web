@@ -315,7 +315,9 @@ end
 # otherwise with the exception page.
 def send_error(env, error : Exception, status : HTTP::Status = env.response.status) : Nil
   env.response.status = status
-  env.response.headers["Retry-After"] = "1" if status.service_unavailable?
+  if retry_after = GPhoto2::Web.retry_after(error)
+    env.response.headers["Retry-After"] = retry_after.total_seconds.ceil.to_i.to_s
+  end
 
   Kemal::Utils.append_vary(env.response.headers, "Accept")
 

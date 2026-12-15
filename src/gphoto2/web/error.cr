@@ -3,6 +3,11 @@ module GPhoto2::Web
   abstract class HTTPError < Exception
     # Returns the HTTP status to respond with.
     abstract def status : HTTP::Status
+
+    # Returns how long the client should wait before retrying the request,
+    # if it's worth retrying at all (see `GPhoto2::Web.retry_after`).
+    def retry_after : Time::Span?
+    end
   end
 
   class CameraNotFoundError < HTTPError
@@ -57,6 +62,11 @@ module GPhoto2::Web
 
     def status : HTTP::Status
       HTTP::Status::SERVICE_UNAVAILABLE
+    end
+
+    # The camera gets released as soon as the request using it is done.
+    def retry_after : Time::Span?
+      1.second
     end
   end
 
@@ -118,6 +128,25 @@ module GPhoto2::Web
       false
     else
       error_status(error).internal_server_error?
+    end
+  end
+
+  # Returns how long the client should wait before retrying the request
+  # failed with the given *error*, if it's worth retrying at all
+  # (sent as the `Retry-After` header).
+  def self.retry_after(error : ::Exception) : Time::Span?
+    case error
+    when HTTPError
+      error.retry_after
+    when GPhoto2::Error
+      case error.code
+      when LibGPhoto2::GP_ERROR_CAMERA_BUSY
+        1.second
+      when LibGPhoto2::GP_ERROR_IO_USB_CLAIM,
+           LibGPhoto2::GP_ERROR_IO_LOCK
+        # Claimed by another process, which takes a while to release it, if ever
+        5.seconds
+      end
     end
   end
 

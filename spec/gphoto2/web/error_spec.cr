@@ -227,4 +227,25 @@ describe GPhoto2::Web do
       GPhoto2::Web.report_error?(GPhoto2::Error.new("Not enough space", LibGPhoto2::GP_ERROR_NO_SPACE)).should be_false
     end
   end
+
+  describe ".retry_after" do
+    it "returns 1 second for a busy camera" do
+      GPhoto2::Web.retry_after(GPhoto2::Web::CameraBusyError.new).should eq 1.second
+      GPhoto2::Web.retry_after(GPhoto2::Error.new("Camera busy", LibGPhoto2::GP_ERROR_CAMERA_BUSY))
+        .should eq 1.second
+    end
+
+    {% for code in %w[GP_ERROR_IO_USB_CLAIM GP_ERROR_IO_LOCK] %}
+      it "returns 5 seconds for a gphoto2 error with code `{{ code.id }}`" do
+        error = GPhoto2::Error.new("Whatever", LibGPhoto2::{{ code.id }})
+        GPhoto2::Web.retry_after(error).should eq 5.seconds
+      end
+    {% end %}
+
+    it "returns nil for other errors" do
+      GPhoto2::Web.retry_after(GPhoto2::Web::CameraNotFoundError.new).should be_nil
+      GPhoto2::Web.retry_after(GPhoto2::Error.new("Timeout", LibGPhoto2::GP_ERROR_TIMEOUT)).should be_nil
+      GPhoto2::Web.retry_after(Exception.new("Oops")).should be_nil
+    end
+  end
 end

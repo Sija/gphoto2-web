@@ -50,10 +50,21 @@ describe "error handlers" do
       response.body.should eq %({"error":{"message":"File not found","code":-108}})
     end
 
-    it "sends `Retry-After` with `503 Service Unavailable`" do
+    it "sends `Retry-After` for a busy camera" do
       response = handle_error { GPhoto2::Web::CameraBusyError.new }
       response.status.should eq HTTP::Status::SERVICE_UNAVAILABLE
       response.headers["Retry-After"]?.should eq "1"
+    end
+
+    it "sends `Retry-After` for a camera claimed by another process" do
+      response = handle_error { GPhoto2::Error.new("Could not claim the USB device", LibGPhoto2::GP_ERROR_IO_USB_CLAIM) }
+      response.status.should eq HTTP::Status::SERVICE_UNAVAILABLE
+      response.headers["Retry-After"]?.should eq "5"
+    end
+
+    it "doesn't send `Retry-After` for other errors" do
+      response = handle_error { GPhoto2::Web::CameraNotFoundError.new }
+      response.headers["Retry-After"]?.should be_nil
     end
 
     it "responds with the exception page and the mapped status to other requests" do
