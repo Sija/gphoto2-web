@@ -45,6 +45,16 @@ module GPhoto2::Web
     http_status :conflict
   end
 
+  # Raised for an attempt to update a widget without a value
+  # (i.e. `CameraWidget::Button`).
+  class WidgetValuelessError < HTTPError
+    def initialize(name : String)
+      super("Widget has no value: #{name}")
+    end
+
+    http_status :conflict
+  end
+
   # Raised for a request body of an unsupported media type.
   class UnsupportedMediaTypeError < HTTPError
     http_status :unsupported_media_type

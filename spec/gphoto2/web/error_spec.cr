@@ -88,6 +88,11 @@ describe GPhoto2::Web do
       end
     end
 
+    it "returns 409 for a widget without a value" do
+      GPhoto2::Web.error_status(GPhoto2::Web::WidgetValuelessError.new("autofocusdrive"))
+        .should eq HTTP::Status::CONFLICT
+    end
+
     it "returns 409 for a read-only widget" do
       GPhoto2::Web.error_status(GPhoto2::Web::WidgetReadOnlyError.new("serialnumber"))
         .should eq HTTP::Status::CONFLICT
