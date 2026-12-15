@@ -19,6 +19,15 @@ private def handle_error(accept : String? = "application/json", &block : HTTP::S
 end
 
 describe "error handlers" do
+  context "with a route not found" do
+    it "responds with a JSON error to JSON requests" do
+      response = handle_error { |ctx| Kemal::Exceptions::RouteNotFound.new(ctx) }
+      response.status.should eq HTTP::Status::NOT_FOUND
+      response.content_type.should eq "application/json"
+      response.body.should eq %({"error":{"message":"Not Found"}})
+    end
+  end
+
   {
     {HTTP::Status::BAD_REQUEST, "Bad Request", ->(_ctx : HTTP::Server::Context) { Kemal::Exceptions::BadRequest.new.as(Exception) }},
     {HTTP::Status::METHOD_NOT_ALLOWED, "Method Not Allowed", ->(ctx : HTTP::Server::Context) { Kemal::Exceptions::MethodNotAllowed.new(ctx, ["GET"]).as(Exception) }},
