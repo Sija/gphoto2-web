@@ -210,6 +210,11 @@ describe GPhoto2::Web do
       GPhoto2::Web.report_error?(Kemal::Exceptions::CustomException.new(context)).should be_false
     end
 
+    it "returns false for the client going away mid-response" do
+      error = HTTP::Server::ClientError.new("Error while writing data to the client")
+      GPhoto2::Web.report_error?(error).should be_false
+    end
+
     it "returns false for errors caused by the camera state" do
       GPhoto2::Web.report_error?(GPhoto2::Web::CameraBusyError.new).should be_false
       GPhoto2::Web.report_error?(GPhoto2::Error.new("Camera busy", LibGPhoto2::GP_ERROR_CAMERA_BUSY)).should be_false

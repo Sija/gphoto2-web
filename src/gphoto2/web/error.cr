@@ -105,6 +105,10 @@ module GPhoto2::Web
       # Raised by Kemal for a route responding with a status having an error
       # handler, rather than an actual error (and carrying no status itself)
       false
+    when HTTP::Server::ClientError
+      # The client went away mid-response (i.e. aborting a download),
+      # which is routine (same as `HTTP::Server` treats it)
+      false
     else
       error_status(error).internal_server_error?
     end
