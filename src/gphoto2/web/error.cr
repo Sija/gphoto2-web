@@ -1,6 +1,9 @@
 module GPhoto2::Web
   # Base class of the errors raised by the routes, responded to with `#status`.
-  abstract class HTTPError < Exception
+  #
+  # NOTE: Inherits from `::Exception`, since `Exception` would resolve
+  # to `GPhoto2::Exception` here, meant for the errors raised by the shard.
+  abstract class HTTPError < ::Exception
     # Returns the HTTP status to respond with.
     abstract def status : HTTP::Status
 

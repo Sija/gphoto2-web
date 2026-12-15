@@ -40,6 +40,13 @@ describe GPhoto2::Web do
     end
   end
 
+  describe "HTTPError" do
+    it "isn't a `GPhoto2::Exception`" do
+      GPhoto2::Web::CameraNotFoundError.new.is_a?(GPhoto2::Exception).should be_false
+      GPhoto2::Web::BadRequestError.new.is_a?(GPhoto2::Exception).should be_false
+    end
+  end
+
   describe ".as_bad_request" do
     it "returns the value of the block" do
       GPhoto2::Web.as_bad_request { 42 }.should eq 42
