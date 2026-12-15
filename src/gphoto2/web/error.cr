@@ -68,8 +68,14 @@ module GPhoto2::Web
   # Returns the HTTP status to respond with for the given libgphoto2 error *code*.
   def self.error_status(code : Int32) : HTTP::Status
     case code
-    when LibGPhoto2::GP_ERROR_CAMERA_BUSY
+    when LibGPhoto2::GP_ERROR_CAMERA_BUSY,
+         LibGPhoto2::GP_ERROR_IO_USB_CLAIM,
+         LibGPhoto2::GP_ERROR_IO_LOCK
+      # The latter two are reported for a camera claimed by another
+      # process (i.e. `PTPCamera` on macOS), possibly released later on
       HTTP::Status::SERVICE_UNAVAILABLE
+    when LibGPhoto2::GP_ERROR_TIMEOUT
+      HTTP::Status::GATEWAY_TIMEOUT
     when LibGPhoto2::GP_ERROR_BAD_PARAMETERS,
          LibGPhoto2::GP_ERROR_PATH_NOT_ABSOLUTE
       HTTP::Status::BAD_REQUEST
