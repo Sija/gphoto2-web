@@ -71,4 +71,14 @@ module GPhoto2::Web
       end
     end
   end
+
+  # Returns the config widget of the given *camera* by its *name*, to be updated.
+  #
+  # Raises `WidgetNotFoundError` if it doesn't exist,
+  # or `WidgetReadOnlyError` if it's read-only.
+  def self.writable_widget!(camera : Camera, name : String) : CameraWidget::Base
+    widget = camera.config[name]? || raise WidgetNotFoundError.new(name)
+    raise WidgetReadOnlyError.new(name) if widget.readonly?
+    widget
+  end
 end
