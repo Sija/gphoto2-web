@@ -275,7 +275,7 @@ error 404 do |env|
   Kemal::Utils.append_vary(env.response.headers, "Accept")
 
   if request_accepts_json?(env.request)
-    send_json env, {error: "Not found"}
+    send_json env, GPhoto2::Web.error_payload("Not found")
   else
     render_404
   end
@@ -295,7 +295,7 @@ error 500 do |env, err|
   Kemal::Utils.append_vary(env.response.headers, "Accept")
 
   if request_accepts_json?(env.request)
-    send_json env, {error: err.to_s}
+    send_json env, GPhoto2::Web.error_payload(err)
   else
     send_html env, Kemal::ExceptionPage.new(env, err)
   end
