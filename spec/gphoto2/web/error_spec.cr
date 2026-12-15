@@ -185,6 +185,15 @@ describe GPhoto2::Web do
       GPhoto2::Web.report_error?(Kemal::Exceptions::PayloadTooLarge.new).should be_false
     end
 
+    it "returns false for `Kemal::Exceptions::CustomException`" do
+      context = HTTP::Server::Context.new(
+        HTTP::Request.new("GET", "/"),
+        HTTP::Server::Response.new(IO::Memory.new))
+      context.response.status = :bad_request
+
+      GPhoto2::Web.report_error?(Kemal::Exceptions::CustomException.new(context)).should be_false
+    end
+
     it "returns false for errors caused by the camera state" do
       GPhoto2::Web.report_error?(GPhoto2::Web::CameraBusyError.new).should be_false
       GPhoto2::Web.report_error?(GPhoto2::Error.new("Camera busy", LibGPhoto2::GP_ERROR_CAMERA_BUSY)).should be_false

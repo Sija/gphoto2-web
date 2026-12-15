@@ -62,6 +62,10 @@ module GPhoto2::Web
   # which is the case for the unexpected ones only, responded to with
   # `500 Internal Server Error` (see `.error_status`).
   def self.report_error?(error : ::Exception) : Bool
+    # Raised by Kemal for a route responding with a status having an error
+    # handler, rather than an actual error (and carrying no status itself)
+    return false if error.is_a?(Kemal::Exceptions::CustomException)
+
     error_status(error).internal_server_error?
   end
 
