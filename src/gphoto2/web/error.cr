@@ -25,6 +25,17 @@ module GPhoto2::Web
     end
   end
 
+  # Raised for an attempt to update a read-only widget.
+  class WidgetReadOnlyError < HTTPError
+    def initialize(name : String)
+      super("Widget is read-only: #{name}")
+    end
+
+    def status : HTTP::Status
+      HTTP::Status::CONFLICT
+    end
+  end
+
   # Raised for invalid or missing request parameters.
   class BadRequestError < HTTPError
     def status : HTTP::Status
