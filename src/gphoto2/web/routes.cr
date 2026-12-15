@@ -84,8 +84,10 @@ end
 patch "/cameras/:id/config" do |env|
   id = env.params.url["id"]
 
+  # Checked before waiting for the camera, which isn't needed for these
+  values = GPhoto2::Web.json_body!(env)
+
   GPhoto2::Web.camera_by_id(id) do |camera|
-    values = GPhoto2::Web.json_body!(env)
     values.each_key do |key|
       GPhoto2::Web.writable_widget!(camera, key)
     rescue ex : GPhoto2::Web::WidgetNotFoundError
@@ -121,13 +123,14 @@ patch "/cameras/:id/config/:widget" do |env|
   id = env.params.url["id"]
   widget = env.params.url["widget"]
 
+  # Checked before waiting for the camera, which isn't needed for these
+  json = GPhoto2::Web.json_body!(env)
+  json.has_key?("value") ||
+    raise GPhoto2::Web::BadRequestError.new("Missing value")
+  value = json["value"]
+
   GPhoto2::Web.camera_by_id(id) do |camera|
     GPhoto2::Web.writable_widget!(camera, widget)
-
-    json = GPhoto2::Web.json_body!(env)
-    json.has_key?("value") ||
-      raise GPhoto2::Web::BadRequestError.new("Missing value")
-    value = json["value"]
 
     # Validates the values (raising `ArgumentError`)
     # and saves them, see `GPhoto2::Web.as_bad_request`
