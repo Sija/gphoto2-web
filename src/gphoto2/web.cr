@@ -72,6 +72,16 @@ module GPhoto2::Web
     end
   end
 
+  # Returns the JSON params of the request body (`env.params.json`).
+  #
+  # Raises `UnsupportedMediaTypeError` unless the body is JSON (see `request_json?`).
+  def self.json_body!(env : HTTP::Server::Context)
+    request_json?(env.request) ||
+      raise UnsupportedMediaTypeError.new("Request body must be JSON")
+
+    env.params.json
+  end
+
   # Returns the config widget of the given *camera* by its *name*, to be updated.
   #
   # Raises `WidgetNotFoundError` if it doesn't exist,
