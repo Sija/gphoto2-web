@@ -61,7 +61,7 @@ describe GPhoto2::Web do
       GPhoto2::Web.error_status(error).should eq HTTP::Status::SERVICE_UNAVAILABLE
     end
 
-    {% for code in %w[GP_ERROR_MODEL_NOT_FOUND GP_ERROR_DIRECTORY_NOT_FOUND GP_ERROR_FILE_NOT_FOUND] %}
+    {% for code in %w[GP_ERROR_DIRECTORY_NOT_FOUND GP_ERROR_FILE_NOT_FOUND] %}
       it "returns 404 for a gphoto2 error with code `{{ code.id }}`" do
         error = GPhoto2::Error.new("Whatever", LibGPhoto2::{{ code.id }})
         GPhoto2::Web.error_status(error).should eq HTTP::Status::NOT_FOUND
@@ -106,6 +106,11 @@ describe GPhoto2::Web do
     it "returns 507 for a gphoto2 error with code `GP_ERROR_NO_SPACE`" do
       error = GPhoto2::Error.new("Not enough space", LibGPhoto2::GP_ERROR_NO_SPACE)
       GPhoto2::Web.error_status(error).should eq HTTP::Status::INSUFFICIENT_STORAGE
+    end
+
+    it "returns 500 for a gphoto2 error with code `GP_ERROR_MODEL_NOT_FOUND`" do
+      error = GPhoto2::Error.new("Unknown model", LibGPhoto2::GP_ERROR_MODEL_NOT_FOUND)
+      GPhoto2::Web.error_status(error).should eq HTTP::Status::INTERNAL_SERVER_ERROR
     end
 
     it "returns 500 for other gphoto2 errors" do

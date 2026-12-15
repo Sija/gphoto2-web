@@ -43,8 +43,7 @@ module GPhoto2::Web
     when LibGPhoto2::GP_ERROR_BAD_PARAMETERS,
          LibGPhoto2::GP_ERROR_PATH_NOT_ABSOLUTE
       HTTP::Status::BAD_REQUEST
-    when LibGPhoto2::GP_ERROR_MODEL_NOT_FOUND,
-         LibGPhoto2::GP_ERROR_DIRECTORY_NOT_FOUND,
+    when LibGPhoto2::GP_ERROR_DIRECTORY_NOT_FOUND,
          LibGPhoto2::GP_ERROR_FILE_NOT_FOUND
       HTTP::Status::NOT_FOUND
     when LibGPhoto2::GP_ERROR_DIRECTORY_EXISTS,
