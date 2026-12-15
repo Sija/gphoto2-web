@@ -292,8 +292,8 @@ end
 
 # Responds with the given *error* and *status*: with the JSON error object
 # to the requests accepting `application/json` (see `GPhoto2::Web.error_payload`),
-# otherwise with the result of the given block.
-def send_error(env, error : Exception, status : HTTP::Status = env.response.status, &)
+# otherwise with the exception page.
+def send_error(env, error : Exception, status : HTTP::Status = env.response.status) : Nil
   env.response.status = status
   env.response.headers["Retry-After"] = "1" if status.service_unavailable?
 
@@ -302,27 +302,19 @@ def send_error(env, error : Exception, status : HTTP::Status = env.response.stat
   if request_accepts_json?(env.request)
     send_json env, GPhoto2::Web.error_payload(error, status)
   else
-    yield
+    send_html env, Kemal::ExceptionPage.new(env, error)
   end
 end
 
-error 404 do |env, err|
-  send_error(env, err) { render_404 }
-end
-
-# Errors responded to by Kemal itself, i.e. an unparseable request body,
-# an unsupported request method or a request payload being too large
-{% for status in %i[bad_request method_not_allowed payload_too_large] %}
+# Errors responded to by Kemal itself, i.e. a route not found,
+# an unparseable request body, an unsupported request method
+# or a request payload being too large
+{% for status in %i[not_found bad_request method_not_allowed payload_too_large] %}
   error :{{ status.id }} do |env, err|
-    send_error(env, err) do
-      env.response.content_type = "text/plain"
-      GPhoto2::Web.error_message(err, env.response.status)
-    end
+    send_error env, err
   end
 {% end %}
 
 error 500 do |env, err|
-  send_error(env, err, GPhoto2::Web.error_status(err)) do
-    send_html env, Kemal::ExceptionPage.new(env, err)
-  end
+  send_error env, err, GPhoto2::Web.error_status(err)
 end
