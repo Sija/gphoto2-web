@@ -1,23 +1,44 @@
 module GPhoto2::Web
-  class CameraNotFoundError < Exception
+  # Base class of the errors raised by the routes, responded to with `#status`.
+  abstract class HTTPError < Exception
+    # Returns the HTTP status to respond with.
+    abstract def status : HTTP::Status
+  end
+
+  class CameraNotFoundError < HTTPError
     def initialize
       super("Camera not found")
     end
+
+    def status : HTTP::Status
+      HTTP::Status::NOT_FOUND
+    end
   end
 
-  class WidgetNotFoundError < Exception
+  class WidgetNotFoundError < HTTPError
     def initialize(name : String)
       super("Widget not found: #{name}")
+    end
+
+    def status : HTTP::Status
+      HTTP::Status::NOT_FOUND
     end
   end
 
   # Raised for invalid or missing request parameters.
-  class BadRequestError < Exception
+  class BadRequestError < HTTPError
+    def status : HTTP::Status
+      HTTP::Status::BAD_REQUEST
+    end
   end
 
-  class CameraBusyError < Exception
+  class CameraBusyError < HTTPError
     def initialize
       super("Camera is busy")
+    end
+
+    def status : HTTP::Status
+      HTTP::Status::SERVICE_UNAVAILABLE
     end
   end
 
@@ -37,10 +58,9 @@ module GPhoto2::Web
   # Returns the HTTP status to respond with for the given *error*.
   def self.error_status(error : ::Exception) : HTTP::Status
     case error
-    when CameraBusyError
-      HTTP::Status::SERVICE_UNAVAILABLE
-    when CameraNotFoundError, WidgetNotFoundError,
-         Kemal::Exceptions::RouteNotFound
+    when HTTPError
+      error.status
+    when Kemal::Exceptions::RouteNotFound
       HTTP::Status::NOT_FOUND
     when Kemal::Exceptions::BadRequest,
          Kemal::Exceptions::InvalidQueryRequest
@@ -49,8 +69,6 @@ module GPhoto2::Web
       HTTP::Status::METHOD_NOT_ALLOWED
     when Kemal::Exceptions::PayloadTooLarge
       HTTP::Status::PAYLOAD_TOO_LARGE
-    when BadRequestError
-      HTTP::Status::BAD_REQUEST
     when GPhoto2::Error
       error_status(error.code)
     else
