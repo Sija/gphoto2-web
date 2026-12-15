@@ -98,13 +98,16 @@ module GPhoto2::Web
   # `500 Internal Server Error` (see `.error_status`), as well as for
   # the messages (allowing its use as `Raven::Configuration#should_capture`).
   def self.report_error?(error : ::Exception | String) : Bool
-    return true if error.is_a?(String)
-
-    # Raised by Kemal for a route responding with a status having an error
-    # handler, rather than an actual error (and carrying no status itself)
-    return false if error.is_a?(Kemal::Exceptions::CustomException)
-
-    error_status(error).internal_server_error?
+    case error
+    when String
+      true
+    when Kemal::Exceptions::CustomException
+      # Raised by Kemal for a route responding with a status having an error
+      # handler, rather than an actual error (and carrying no status itself)
+      false
+    else
+      error_status(error).internal_server_error?
+    end
   end
 
   # Returns the HTTP status to respond with for the given libgphoto2 error *code*.
