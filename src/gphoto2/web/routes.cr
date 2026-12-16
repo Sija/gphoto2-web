@@ -165,8 +165,9 @@ put "/cameras/:id/fs/*path" do |env|
   path = Path.posix("/", path)
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    parent = camera.filesystem(path.dirname)
-    folder = parent.mkdir(path.basename)
+    folder = camera
+      .filesystem(path.dirname)
+      .mkdir(path.basename)
 
     send_json env, folder
   end
@@ -224,8 +225,9 @@ delete "/cameras/:id/blob/*filepath" do |env|
   filepath = env.params.url["filepath"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    file = camera.blob(filepath)
-    file.delete
+    camera
+      .blob(filepath)
+      .delete
   end
   send_204 env
 end
@@ -246,13 +248,14 @@ put "/cameras/:id/blob/*filepath" do |env|
   GPhoto2::Web.camera_by_id(id) do |camera|
     data = upload.tempfile.getb_to_end
 
-    folder = camera.filesystem(filepath.dirname)
     # Validates the file name and MIME type (raising `InvalidValueError`)
     # and uploads the file
-    file = folder.put(filepath.basename, data,
-      mime_type: mime_type,
-      mtime: upload.modification_time,
-    )
+    file = camera
+      .filesystem(filepath.dirname)
+      .put(filepath.basename, data,
+        mime_type: mime_type,
+        mtime: upload.modification_time,
+      )
 
     Kemal::Utils.append_vary(env.response.headers, "Accept")
 

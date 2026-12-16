@@ -18,6 +18,7 @@ end
 Raven.configure do |config|
   config.async = true
   config.current_environment = Kemal.config.env
+
   # Errors caused by the client, or the camera state (i.e. a busy camera),
   # aren't reported, since they're expected to happen
   config.should_capture = ->GPhoto2::Web.report_error?(Exception | String)

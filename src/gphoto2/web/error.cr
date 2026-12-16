@@ -4,15 +4,15 @@ module GPhoto2::Web
   # NOTE: Inherits from `::Exception`, since `Exception` would resolve
   # to `GPhoto2::Exception` here, meant for the errors raised by the shard.
   abstract class HTTPError < ::Exception
-    # Returns the HTTP status to respond with.
-    abstract def status : HTTP::Status
-
     # Defines `#status`, returning the given *status* (i.e. `http_status :not_found`).
     private macro http_status(status)
       def status : HTTP::Status
         HTTP::Status::{{ status.id.upcase }}
       end
     end
+
+    # Returns the HTTP status to respond with.
+    abstract def status : HTTP::Status
 
     # Returns how long the client should wait before retrying the request,
     # if it's worth retrying at all (see `GPhoto2::Web.retry_after`).
@@ -21,11 +21,11 @@ module GPhoto2::Web
   end
 
   class CameraNotFoundError < HTTPError
+    http_status :not_found
+
     def initialize
       super("Camera not found")
     end
-
-    http_status :not_found
   end
 
   # Raised for a request body of an unsupported media type.
@@ -39,11 +39,11 @@ module GPhoto2::Web
   end
 
   class CameraBusyError < HTTPError
+    http_status :service_unavailable
+
     def initialize
       super("Camera is busy")
     end
-
-    http_status :service_unavailable
 
     # The camera gets released as soon as the request using it is done.
     def retry_after : Time::Span?
@@ -67,7 +67,8 @@ module GPhoto2::Web
       HTTP::Status::PAYLOAD_TOO_LARGE
     when GPhoto2::UnknownSettingError
       HTTP::Status::NOT_FOUND
-    when GPhoto2::ReadOnlySettingError, GPhoto2::ValuelessSettingError
+    when GPhoto2::ReadOnlySettingError,
+         GPhoto2::ValuelessSettingError
       # The latter is raised for the settings performing an action
       # (i.e. `CameraWidget::Button`), or grouping the other ones
       HTTP::Status::CONFLICT
