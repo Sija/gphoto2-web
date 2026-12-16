@@ -44,7 +44,7 @@ describe "error handlers" do
     end
 
     it "responds with a JSON error with the code to JSON requests for gphoto2 errors" do
-      response = handle_error { GPhoto2::Error.new("File not found", LibGPhoto2::GP_ERROR_FILE_NOT_FOUND) }
+      response = handle_error { GPhoto2::Error.new("File not found", :file_not_found) }
       response.status.should eq HTTP::Status::NOT_FOUND
       response.content_type.should eq "application/json"
       response.body.should eq %({"error":{"message":"File not found","code":-108}})
@@ -57,7 +57,7 @@ describe "error handlers" do
     end
 
     it "sends `Retry-After` for a camera claimed by another process" do
-      response = handle_error { GPhoto2::Error.new("Could not claim the USB device", LibGPhoto2::GP_ERROR_IO_USB_CLAIM) }
+      response = handle_error { GPhoto2::Error.new("Could not claim the USB device", :io_usb_claim) }
       response.status.should eq HTTP::Status::SERVICE_UNAVAILABLE
       response.headers["Retry-After"]?.should eq "5"
     end

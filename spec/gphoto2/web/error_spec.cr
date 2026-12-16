@@ -23,7 +23,7 @@ describe GPhoto2::Web do
     end
 
     it "falls back to the status description for a gphoto2 error without a message" do
-      payload = GPhoto2::Web.error_payload(GPhoto2::Error.new(nil, LibGPhoto2::GP_ERROR_FILE_NOT_FOUND))
+      payload = GPhoto2::Web.error_payload(GPhoto2::Error.new(nil, :file_not_found))
       payload.to_json.should eq %({"error":{"message":"Not Found","code":-108}})
     end
 
@@ -65,7 +65,7 @@ describe GPhoto2::Web do
         GPhoto2::Web.as_bad_request { raise KeyError.new(%(Missing hash key: "foo")) }
       end
       expect_raises(GPhoto2::Error, "I/O problem") do
-        GPhoto2::Web.as_bad_request { raise GPhoto2::Error.new("I/O problem", LibGPhoto2::GP_ERROR_IO) }
+        GPhoto2::Web.as_bad_request { raise GPhoto2::Error.new("I/O problem", :io) }
       end
     end
   end
@@ -118,27 +118,27 @@ describe GPhoto2::Web do
         .should eq HTTP::Status::NOT_FOUND
     end
 
-    {% for code in %w[GP_ERROR_CAMERA_BUSY GP_ERROR_IO_USB_CLAIM GP_ERROR_IO_LOCK] %}
-      it "returns 503 for a gphoto2 error with code `{{ code.id }}`" do
-        error = GPhoto2::Error.new("Whatever", LibGPhoto2::{{ code.id }})
+    {% for code in %w[CAMERA_BUSY IO_USB_CLAIM IO_LOCK] %}
+      it "returns 503 for a gphoto2 error with result `{{ code.id }}`" do
+        error = GPhoto2::Error.new("Whatever", GPhoto2::Result::{{ code.id }})
         GPhoto2::Web.error_status(error).should eq HTTP::Status::SERVICE_UNAVAILABLE
       end
     {% end %}
 
-    it "returns 504 for a gphoto2 error with code `GP_ERROR_TIMEOUT`" do
-      error = GPhoto2::Error.new("Timeout", LibGPhoto2::GP_ERROR_TIMEOUT)
+    it "returns 504 for a gphoto2 error with result `TIMEOUT`" do
+      error = GPhoto2::Error.new("Timeout", :timeout)
       GPhoto2::Web.error_status(error).should eq HTTP::Status::GATEWAY_TIMEOUT
     end
 
-    {% for code in %w[GP_ERROR_DIRECTORY_NOT_FOUND GP_ERROR_FILE_NOT_FOUND] %}
-      it "returns 404 for a gphoto2 error with code `{{ code.id }}`" do
-        error = GPhoto2::Error.new("Whatever", LibGPhoto2::{{ code.id }})
+    {% for code in %w[DIRECTORY_NOT_FOUND FILE_NOT_FOUND] %}
+      it "returns 404 for a gphoto2 error with result `{{ code.id }}`" do
+        error = GPhoto2::Error.new("Whatever", GPhoto2::Result::{{ code.id }})
         GPhoto2::Web.error_status(error).should eq HTTP::Status::NOT_FOUND
       end
     {% end %}
 
     it "relies on the code of a gphoto2 context error, not its message" do
-      cause = GPhoto2::Error.new("File not found", LibGPhoto2::GP_ERROR_FILE_NOT_FOUND)
+      cause = GPhoto2::Error.new("File not found", :file_not_found)
       error = GPhoto2::Context::Error.new("No such object", cause.result, cause)
       GPhoto2::Web.error_status(error).should eq HTTP::Status::NOT_FOUND
     end
@@ -155,37 +155,37 @@ describe GPhoto2::Web do
         .should eq HTTP::Status::INTERNAL_SERVER_ERROR
     end
 
-    {% for code in %w[GP_ERROR_BAD_PARAMETERS GP_ERROR_PATH_NOT_ABSOLUTE] %}
-      it "returns 500 for a gphoto2 error with code `{{ code.id }}`" do
-        error = GPhoto2::Error.new("Whatever", LibGPhoto2::{{ code.id }})
+    {% for code in %w[BAD_PARAMETERS PATH_NOT_ABSOLUTE] %}
+      it "returns 500 for a gphoto2 error with result `{{ code.id }}`" do
+        error = GPhoto2::Error.new("Whatever", GPhoto2::Result::{{ code.id }})
         GPhoto2::Web.error_status(error).should eq HTTP::Status::INTERNAL_SERVER_ERROR
       end
     {% end %}
 
-    {% for code in %w[GP_ERROR_DIRECTORY_EXISTS GP_ERROR_FILE_EXISTS] %}
-      it "returns 409 for a gphoto2 error with code `{{ code.id }}`" do
-        error = GPhoto2::Error.new("Whatever", LibGPhoto2::{{ code.id }})
+    {% for code in %w[DIRECTORY_EXISTS FILE_EXISTS] %}
+      it "returns 409 for a gphoto2 error with result `{{ code.id }}`" do
+        error = GPhoto2::Error.new("Whatever", GPhoto2::Result::{{ code.id }})
         GPhoto2::Web.error_status(error).should eq HTTP::Status::CONFLICT
       end
     {% end %}
 
-    it "returns 501 for a gphoto2 error with code `GP_ERROR_NOT_SUPPORTED`" do
-      error = GPhoto2::Error.new("Unsupported operation", LibGPhoto2::GP_ERROR_NOT_SUPPORTED)
+    it "returns 501 for a gphoto2 error with result `NOT_SUPPORTED`" do
+      error = GPhoto2::Error.new("Unsupported operation", :not_supported)
       GPhoto2::Web.error_status(error).should eq HTTP::Status::NOT_IMPLEMENTED
     end
 
-    it "returns 507 for a gphoto2 error with code `GP_ERROR_NO_SPACE`" do
-      error = GPhoto2::Error.new("Not enough space", LibGPhoto2::GP_ERROR_NO_SPACE)
+    it "returns 507 for a gphoto2 error with result `NO_SPACE`" do
+      error = GPhoto2::Error.new("Not enough space", :no_space)
       GPhoto2::Web.error_status(error).should eq HTTP::Status::INSUFFICIENT_STORAGE
     end
 
-    it "returns 500 for a gphoto2 error with code `GP_ERROR_MODEL_NOT_FOUND`" do
-      error = GPhoto2::Error.new("Unknown model", LibGPhoto2::GP_ERROR_MODEL_NOT_FOUND)
+    it "returns 500 for a gphoto2 error with result `MODEL_NOT_FOUND`" do
+      error = GPhoto2::Error.new("Unknown model", :model_not_found)
       GPhoto2::Web.error_status(error).should eq HTTP::Status::INTERNAL_SERVER_ERROR
     end
 
     it "returns 500 for other gphoto2 errors" do
-      error = GPhoto2::Error.new("I/O problem", LibGPhoto2::GP_ERROR_IO)
+      error = GPhoto2::Error.new("I/O problem", :io)
       GPhoto2::Web.error_status(error).should eq HTTP::Status::INTERNAL_SERVER_ERROR
     end
 
@@ -209,7 +209,7 @@ describe GPhoto2::Web do
 
     it "returns true for unexpected errors" do
       GPhoto2::Web.report_error?(Exception.new("Oops")).should be_true
-      GPhoto2::Web.report_error?(GPhoto2::Error.new("I/O problem", LibGPhoto2::GP_ERROR_IO)).should be_true
+      GPhoto2::Web.report_error?(GPhoto2::Error.new("I/O problem", :io)).should be_true
     end
 
     it "returns false for errors caused by the client" do
@@ -235,28 +235,28 @@ describe GPhoto2::Web do
 
     it "returns false for errors caused by the camera state" do
       GPhoto2::Web.report_error?(GPhoto2::Web::CameraBusyError.new).should be_false
-      GPhoto2::Web.report_error?(GPhoto2::Error.new("Camera busy", LibGPhoto2::GP_ERROR_CAMERA_BUSY)).should be_false
-      GPhoto2::Web.report_error?(GPhoto2::Error.new("Not enough space", LibGPhoto2::GP_ERROR_NO_SPACE)).should be_false
+      GPhoto2::Web.report_error?(GPhoto2::Error.new("Camera busy", :camera_busy)).should be_false
+      GPhoto2::Web.report_error?(GPhoto2::Error.new("Not enough space", :no_space)).should be_false
     end
   end
 
   describe ".retry_after" do
     it "returns 1 second for a busy camera" do
       GPhoto2::Web.retry_after(GPhoto2::Web::CameraBusyError.new).should eq 1.second
-      GPhoto2::Web.retry_after(GPhoto2::Error.new("Camera busy", LibGPhoto2::GP_ERROR_CAMERA_BUSY))
+      GPhoto2::Web.retry_after(GPhoto2::Error.new("Camera busy", :camera_busy))
         .should eq 1.second
     end
 
-    {% for code in %w[GP_ERROR_IO_USB_CLAIM GP_ERROR_IO_LOCK] %}
-      it "returns 5 seconds for a gphoto2 error with code `{{ code.id }}`" do
-        error = GPhoto2::Error.new("Whatever", LibGPhoto2::{{ code.id }})
+    {% for code in %w[IO_USB_CLAIM IO_LOCK] %}
+      it "returns 5 seconds for a gphoto2 error with result `{{ code.id }}`" do
+        error = GPhoto2::Error.new("Whatever", GPhoto2::Result::{{ code.id }})
         GPhoto2::Web.retry_after(error).should eq 5.seconds
       end
     {% end %}
 
     it "returns nil for other errors" do
       GPhoto2::Web.retry_after(GPhoto2::Web::CameraNotFoundError.new).should be_nil
-      GPhoto2::Web.retry_after(GPhoto2::Error.new("Timeout", LibGPhoto2::GP_ERROR_TIMEOUT)).should be_nil
+      GPhoto2::Web.retry_after(GPhoto2::Error.new("Timeout", :timeout)).should be_nil
       GPhoto2::Web.retry_after(Exception.new("Oops")).should be_nil
     end
   end

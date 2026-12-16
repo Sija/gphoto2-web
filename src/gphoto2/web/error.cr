@@ -112,7 +112,7 @@ module GPhoto2::Web
     when Kemal::Exceptions::PayloadTooLarge
       HTTP::Status::PAYLOAD_TOO_LARGE
     when GPhoto2::Error
-      error_status(error.code)
+      error_status(error.result)
     else
       HTTP::Status::INTERNAL_SERVER_ERROR
     end
@@ -147,37 +147,32 @@ module GPhoto2::Web
     when HTTPError
       error.retry_after
     when GPhoto2::Error
-      case error.code
-      when LibGPhoto2::GP_ERROR_CAMERA_BUSY
+      case error.result
+      when .camera_busy?
         1.second
-      when LibGPhoto2::GP_ERROR_IO_USB_CLAIM,
-           LibGPhoto2::GP_ERROR_IO_LOCK
+      when .device_claimed?
         # Claimed by another process, which takes a while to release it, if ever
         5.seconds
       end
     end
   end
 
-  # Returns the HTTP status to respond with for the given libgphoto2 error *code*.
-  def self.error_status(code : Int32) : HTTP::Status
-    case code
-    when LibGPhoto2::GP_ERROR_CAMERA_BUSY,
-         LibGPhoto2::GP_ERROR_IO_USB_CLAIM,
-         LibGPhoto2::GP_ERROR_IO_LOCK
-      # The latter two are reported for a camera claimed by another
-      # process (i.e. `PTPCamera` on macOS), possibly released later on
+  # Returns the HTTP status to respond with for the given libgphoto2 error *result*.
+  def self.error_status(result : GPhoto2::Result) : HTTP::Status
+    case result
+    when .camera_busy?, .device_claimed?
+      # The latter is reported for a camera claimed by another process
+      # (i.e. `PTPCamera` on macOS), possibly released later on
       HTTP::Status::SERVICE_UNAVAILABLE
-    when LibGPhoto2::GP_ERROR_TIMEOUT
+    when .timeout?
       HTTP::Status::GATEWAY_TIMEOUT
-    when LibGPhoto2::GP_ERROR_DIRECTORY_NOT_FOUND,
-         LibGPhoto2::GP_ERROR_FILE_NOT_FOUND
+    when .not_found?
       HTTP::Status::NOT_FOUND
-    when LibGPhoto2::GP_ERROR_DIRECTORY_EXISTS,
-         LibGPhoto2::GP_ERROR_FILE_EXISTS
+    when .already_exists?
       HTTP::Status::CONFLICT
-    when LibGPhoto2::GP_ERROR_NOT_SUPPORTED
+    when .not_supported?
       HTTP::Status::NOT_IMPLEMENTED
-    when LibGPhoto2::GP_ERROR_NO_SPACE
+    when .no_space?
       HTTP::Status::INSUFFICIENT_STORAGE
     else
       HTTP::Status::INTERNAL_SERVER_ERROR
