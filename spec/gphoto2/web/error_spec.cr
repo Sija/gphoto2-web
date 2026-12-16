@@ -47,29 +47,6 @@ describe GPhoto2::Web do
     end
   end
 
-  describe ".as_bad_request" do
-    it "returns the value of the block" do
-      GPhoto2::Web.as_bad_request { 42 }.should eq 42
-    end
-
-    it "re-raises `ArgumentError` as `BadRequestError`, keeping its cause" do
-      cause = ArgumentError.new("Invalid name")
-      error = expect_raises(GPhoto2::Web::BadRequestError, "Invalid name") do
-        GPhoto2::Web.as_bad_request { raise cause }
-      end
-      error.cause.should be cause
-    end
-
-    it "doesn't re-raise other errors" do
-      expect_raises(KeyError, "Missing hash key") do
-        GPhoto2::Web.as_bad_request { raise KeyError.new(%(Missing hash key: "foo")) }
-      end
-      expect_raises(GPhoto2::Error, "I/O problem") do
-        GPhoto2::Web.as_bad_request { raise GPhoto2::Error.new("I/O problem", :io) }
-      end
-    end
-  end
-
   describe ".error_status" do
     {
       {HTTP::Status::NOT_FOUND, ->(ctx : HTTP::Server::Context) { Kemal::Exceptions::RouteNotFound.new(ctx).as(Exception) }},
@@ -148,6 +125,11 @@ describe GPhoto2::Web do
         .should eq HTTP::Status::BAD_REQUEST
     end
 
+    it "returns 400 for invalid values" do
+      GPhoto2::Web.error_status(GPhoto2::InvalidValueError.new(%(Invalid name: "x/y")))
+        .should eq HTTP::Status::BAD_REQUEST
+    end
+
     it "returns 500 for invalid arguments and missing keys not raised for request parameters" do
       GPhoto2::Web.error_status(ArgumentError.new("Negative size"))
         .should eq HTTP::Status::INTERNAL_SERVER_ERROR
@@ -216,6 +198,7 @@ describe GPhoto2::Web do
       GPhoto2::Web.report_error?(GPhoto2::Web::CameraNotFoundError.new).should be_false
       GPhoto2::Web.report_error?(GPhoto2::Web::WidgetNotFoundError.new("foo")).should be_false
       GPhoto2::Web.report_error?(GPhoto2::Web::BadRequestError.new("Width must be positive")).should be_false
+      GPhoto2::Web.report_error?(GPhoto2::InvalidValueError.new(%(Invalid name: "x/y"))).should be_false
       GPhoto2::Web.report_error?(Kemal::Exceptions::PayloadTooLarge.new).should be_false
     end
 

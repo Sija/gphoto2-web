@@ -96,11 +96,8 @@ patch "/cameras/:id/config" do |env|
       raise GPhoto2::Web::BadRequestError.new(ex.message, ex)
     end
 
-    # Validates the values (raising `ArgumentError`)
-    # and saves them, see `GPhoto2::Web.as_bad_request`
-    GPhoto2::Web.as_bad_request do
-      camera.update(values)
-    end
+    # Validates the values (raising `InvalidValueError`) and saves them
+    camera.update(values)
   end
   send_204 env
 end
@@ -129,11 +126,8 @@ patch "/cameras/:id/config/:widget" do |env|
   GPhoto2::Web.camera_by_id(id) do |camera|
     GPhoto2::Web.writable_widget!(camera, widget)
 
-    # Validates the values (raising `ArgumentError`)
-    # and saves them, see `GPhoto2::Web.as_bad_request`
-    GPhoto2::Web.as_bad_request do
-      camera.update({widget => value})
-    end
+    # Validates the value (raising `InvalidValueError`) and saves it
+    camera.update({widget => value})
   end
   send_204 env
 end
@@ -176,9 +170,7 @@ put "/cameras/:id/fs/*path" do |env|
 
   GPhoto2::Web.camera_by_id(id) do |camera|
     parent = camera.filesystem(path.dirname)
-    folder = GPhoto2::Web.as_bad_request do
-      parent.mkdir(path.basename)
-    end
+    folder = parent.mkdir(path.basename)
 
     send_json env, folder
   end
@@ -210,9 +202,7 @@ get "/cameras/:id/blob/*filepath" do |env|
   disposition = "attachment" if download
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    file = GPhoto2::Web.as_bad_request do
-      camera.blob(filepath)
-    end
+    file = camera.blob(filepath)
 
     Kemal::Utils.append_vary(env.response.headers, "Accept")
 
@@ -238,9 +228,7 @@ delete "/cameras/:id/blob/*filepath" do |env|
   filepath = env.params.url["filepath"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    file = GPhoto2::Web.as_bad_request do
-      camera.blob(filepath)
-    end
+    file = camera.blob(filepath)
     file.delete
   end
   send_204 env
@@ -263,14 +251,12 @@ put "/cameras/:id/blob/*filepath" do |env|
     data = upload.tempfile.getb_to_end
 
     folder = camera.filesystem(filepath.dirname)
-    # Validates the file name and MIME type (raising `ArgumentError`)
-    # and uploads the file, see `GPhoto2::Web.as_bad_request`
-    file = GPhoto2::Web.as_bad_request do
-      folder.put(filepath.basename, data,
-        mime_type: mime_type,
-        mtime: upload.modification_time,
-      )
-    end
+    # Validates the file name and MIME type (raising `InvalidValueError`)
+    # and uploads the file
+    file = folder.put(filepath.basename, data,
+      mime_type: mime_type,
+      mtime: upload.modification_time,
+    )
 
     Kemal::Utils.append_vary(env.response.headers, "Accept")
 
