@@ -12,6 +12,3 @@ require "vips"
 
 require "./ext/*"
 require "./gphoto2/web"
-
-Raven::Configuration::IGNORE_DEFAULT << GPhoto2::Web::CameraNotFoundError
-Raven::Configuration::IGNORE_DEFAULT << GPhoto2::Web::CameraBusyError

@@ -3,7 +3,10 @@ module GPhoto2::Web
     # Raised by `#with_camera` if the camera has been closed (see `.close`)
     # while waiting for it, meaning the wrapper is to be replaced with
     # a new one.
-    class ClosedError < Exception
+    #
+    # NOTE: Inherits from `::Exception`, since `Exception` would resolve
+    # to `GPhoto2::Exception` here, meant for the errors raised by the shard.
+    class ClosedError < ::Exception
       def initialize
         super("Camera has been closed")
       end

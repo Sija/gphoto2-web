@@ -22,7 +22,7 @@ shards:
 
   gphoto2:
     git: https://github.com/sija/gphoto2.cr.git
-    version: 1.0.0-dev+git.commit.2e1caf6f7f4de97cd94dfb62185836ea3acd362f
+    version: 1.0.0-dev+git.commit.4e8e1e17b382f324e79c49d9205e200dd166cb9d
 
   kemal:
     git: https://github.com/kemalcr/kemal.git

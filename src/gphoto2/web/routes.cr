@@ -22,7 +22,7 @@ get "/cameras/:id/capture" do |env|
   delete = GPhoto2::Web::DeleteMode::Never
 
   if value = env.params.query["delete"]?.presence
-    delete = GPhoto2::Web::DeleteMode.from_param?(value) || raise ArgumentError.new \
+    delete = GPhoto2::Web::DeleteMode.from_param?(value) || raise GPhoto2::Web::BadRequestError.new \
       "Delete must be one of: #{GPhoto2::Web::DeleteMode.values.join(", ", &.to_s.underscore)}"
   end
 
@@ -84,8 +84,17 @@ end
 patch "/cameras/:id/config" do |env|
   id = env.params.url["id"]
 
+  # Checked before waiting for the camera, which isn't needed for these
+  values = GPhoto2::Web.json_body!(env)
+
   GPhoto2::Web.camera_by_id(id) do |camera|
-    camera.update(env.params.json)
+    # Validates the settings and their values (raising `SettingError`
+    # or `InvalidValueError`) and saves them
+    camera.update(values)
+  rescue ex : GPhoto2::UnknownSettingError
+    # Unknown settings given in the body make the request invalid,
+    # rather than the resource missing
+    raise GPhoto2::Web::BadRequestError.new(ex.message, ex)
   end
   send_204 env
 end
@@ -97,16 +106,23 @@ get "/cameras/:id/config/:widget" do |env|
   widget = env.params.url["widget"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    send_json env, camera.config[widget]
+    send_json env, camera[widget]
   end
 end
 
 patch "/cameras/:id/config/:widget" do |env|
   id = env.params.url["id"]
   widget = env.params.url["widget"]
-  value = env.params.json["value"]
+
+  # Checked before waiting for the camera, which isn't needed for these
+  json = GPhoto2::Web.json_body!(env)
+  json.has_key?("value") ||
+    raise GPhoto2::Web::BadRequestError.new("Missing value")
+  value = json["value"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
+    # Validates the setting and its value (raising `SettingError`
+    # or `InvalidValueError`) and saves it
     camera.update({widget => value})
   end
   send_204 env
@@ -166,17 +182,17 @@ get "/cameras/:id/blob/*filepath" do |env|
   query_params = env.params.query
 
   if format = query_params["format"]?.presence
-    format = ImageOutputFormat.parse?(format) || raise ArgumentError.new \
+    format = ImageOutputFormat.parse?(format) || raise GPhoto2::Web::BadRequestError.new \
       "Format must be one of: #{ImageOutputFormat.values.join(", ", &.to_s.underscore)}"
   end
 
   if width = query_params["width"]?.presence
-    width = width.to_i? || raise ArgumentError.new("Width must be an integer")
-    width.positive? || raise ArgumentError.new("Width must be positive")
+    width = width.to_i? || raise GPhoto2::Web::BadRequestError.new("Width must be an integer")
+    width.positive? || raise GPhoto2::Web::BadRequestError.new("Width must be positive")
   end
   if height = query_params["height"]?.presence
-    height = height.to_i? || raise ArgumentError.new("Height must be an integer")
-    height.positive? || raise ArgumentError.new("Height must be positive")
+    height = height.to_i? || raise GPhoto2::Web::BadRequestError.new("Height must be an integer")
+    height.positive? || raise GPhoto2::Web::BadRequestError.new("Height must be positive")
   end
 
   download = query_params["download"]? == "true"
@@ -223,7 +239,7 @@ put "/cameras/:id/blob/*filepath" do |env|
 
   upload =
     env.params.files["file"]? ||
-      raise ArgumentError.new("Missing file")
+      raise GPhoto2::Web::BadRequestError.new("Missing file")
 
   mime_type =
     upload.headers["Content-Type"]? ||
@@ -232,6 +248,8 @@ put "/cameras/:id/blob/*filepath" do |env|
   GPhoto2::Web.camera_by_id(id) do |camera|
     data = upload.tempfile.getb_to_end
 
+    # Validates the file name and MIME type (raising `InvalidValueError`)
+    # and uploads the file
     file = camera
       .filesystem(filepath.dirname)
       .put(filepath.basename, data,
@@ -271,32 +289,33 @@ end
 
 # Error pages
 
-error 404 do |env|
+# Responds with the given *error* and *status*: with the JSON error object
+# to the requests accepting `application/json` (see `GPhoto2::Web.error_payload`),
+# otherwise with the exception page.
+def send_error(env, error : Exception, status : HTTP::Status = env.response.status) : Nil
+  env.response.status = status
+  if retry_after = GPhoto2::Web.retry_after(error)
+    env.response.headers["Retry-After"] = retry_after.total_seconds.ceil.to_i.to_s
+  end
+
   Kemal::Utils.append_vary(env.response.headers, "Accept")
 
   if request_accepts_json?(env.request)
-    send_json env, {error: "Not found"}
+    send_json env, GPhoto2::Web.error_payload(error, status)
   else
-    render_404
+    send_html env, Kemal::ExceptionPage.new(env, error)
   end
 end
 
+# Errors responded to by Kemal itself, i.e. a route not found,
+# an unparseable request body, an unsupported request method
+# or a request payload being too large
+{% for status in %i[not_found bad_request method_not_allowed payload_too_large] %}
+  error :{{ status.id }} do |env, err|
+    send_error env, err
+  end
+{% end %}
+
 error 500 do |env, err|
-  case
-  when err.is_a?(GPhoto2::Web::CameraBusyError)
-    env.response.status = :service_unavailable
-    env.response.headers["Retry-After"] = "1"
-  when err.message.try &.matches? /not found/i
-    env.response.status = :not_found
-  else
-    env.response.status = :internal_server_error
-  end
-
-  Kemal::Utils.append_vary(env.response.headers, "Accept")
-
-  if request_accepts_json?(env.request)
-    send_json env, {error: err.to_s}
-  else
-    send_html env, Kemal::ExceptionPage.new(env, err)
-  end
+  send_error env, err, GPhoto2::Web.error_status(err)
 end

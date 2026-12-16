@@ -1,13 +1,177 @@
 module GPhoto2::Web
-  class CameraNotFoundError < Exception
+  # Base class of the errors raised by the routes, responded to with `#status`.
+  #
+  # NOTE: Inherits from `::Exception`, since `Exception` would resolve
+  # to `GPhoto2::Exception` here, meant for the errors raised by the shard.
+  abstract class HTTPError < ::Exception
+    # Defines `#status`, returning the given *status* (i.e. `http_status :not_found`).
+    private macro http_status(status)
+      def status : HTTP::Status
+        HTTP::Status::{{ status.id.upcase }}
+      end
+    end
+
+    # Returns the HTTP status to respond with.
+    abstract def status : HTTP::Status
+
+    # Returns how long the client should wait before retrying the request,
+    # if it's worth retrying at all (see `GPhoto2::Web.retry_after`).
+    def retry_after : Time::Span?
+    end
+  end
+
+  class CameraNotFoundError < HTTPError
+    http_status :not_found
+
     def initialize
       super("Camera not found")
     end
   end
 
-  class CameraBusyError < Exception
+  # Raised for a request body of an unsupported media type.
+  class UnsupportedMediaTypeError < HTTPError
+    http_status :unsupported_media_type
+  end
+
+  # Raised for invalid or missing request parameters.
+  class BadRequestError < HTTPError
+    http_status :bad_request
+  end
+
+  class CameraBusyError < HTTPError
+    http_status :service_unavailable
+
     def initialize
       super("Camera is busy")
     end
+
+    # The camera gets released as soon as the request using it is done.
+    def retry_after : Time::Span?
+      1.second
+    end
+  end
+
+  # Returns the HTTP status to respond with for the given *error*.
+  def self.error_status(error : ::Exception) : HTTP::Status
+    case error
+    when HTTPError
+      error.status
+    when Kemal::Exceptions::RouteNotFound
+      HTTP::Status::NOT_FOUND
+    when Kemal::Exceptions::BadRequest,
+         Kemal::Exceptions::InvalidQueryRequest
+      HTTP::Status::BAD_REQUEST
+    when Kemal::Exceptions::MethodNotAllowed
+      HTTP::Status::METHOD_NOT_ALLOWED
+    when Kemal::Exceptions::PayloadTooLarge
+      HTTP::Status::PAYLOAD_TOO_LARGE
+    when GPhoto2::UnknownSettingError
+      HTTP::Status::NOT_FOUND
+    when GPhoto2::ReadOnlySettingError,
+         GPhoto2::ValuelessSettingError
+      # The latter is raised for the settings performing an action
+      # (i.e. `CameraWidget::Button`), or grouping the other ones
+      HTTP::Status::CONFLICT
+    when GPhoto2::InvalidValueError
+      # Raised for the values given by the caller (i.e. setting values,
+      # file names), rather than the invalid use of the API (`ArgumentError`)
+      HTTP::Status::BAD_REQUEST
+    when GPhoto2::Error
+      error_status(error.result)
+    else
+      HTTP::Status::INTERNAL_SERVER_ERROR
+    end
+  end
+
+  # Returns whether the given *error* should be reported (i.e. to Sentry),
+  # which is the case for the unexpected ones only, responded to with
+  # `500 Internal Server Error` (see `.error_status`), as well as for
+  # the messages (allowing its use as `Raven::Configuration#should_capture`).
+  def self.report_error?(error : ::Exception | String) : Bool
+    case error
+    when String
+      true
+    when Kemal::Exceptions::CustomException
+      # Raised by Kemal for a route responding with a status having an error
+      # handler, rather than an actual error (and carrying no status itself)
+      false
+    when HTTP::Server::ClientError
+      # The client went away mid-response (i.e. aborting a download),
+      # which is routine (same as `HTTP::Server` treats it)
+      false
+    else
+      error_status(error).internal_server_error?
+    end
+  end
+
+  # Returns how long the client should wait before retrying the request
+  # failed with the given *error*, if it's worth retrying at all
+  # (sent as the `Retry-After` header).
+  def self.retry_after(error : ::Exception) : Time::Span?
+    case error
+    when HTTPError
+      error.retry_after
+    when GPhoto2::Error
+      case error.result
+      when .camera_busy?
+        1.second
+      when .device_claimed?
+        # Claimed by another process, which takes a while to release it, if ever
+        5.seconds
+      end
+    end
+  end
+
+  # Returns the HTTP status to respond with for the given libgphoto2 error *result*.
+  def self.error_status(result : GPhoto2::Result) : HTTP::Status
+    case result
+    when .camera_busy?, .device_claimed?
+      # The latter is reported for a camera claimed by another process
+      # (i.e. `PTPCamera` on macOS), possibly released later on
+      HTTP::Status::SERVICE_UNAVAILABLE
+    when .timeout?
+      HTTP::Status::GATEWAY_TIMEOUT
+    when .not_found?
+      HTTP::Status::NOT_FOUND
+    when .already_exists?
+      HTTP::Status::CONFLICT
+    when .not_supported?
+      HTTP::Status::NOT_IMPLEMENTED
+    when .no_space?
+      HTTP::Status::INSUFFICIENT_STORAGE
+    else
+      HTTP::Status::INTERNAL_SERVER_ERROR
+    end
+  end
+
+  # Returns the message of the given *error*, falling back to
+  # the description of the response *status* if it's blank.
+  def self.error_message(error : ::Exception, status : HTTP::Status = error_status(error)) : String
+    error.message.presence || status.description || status.to_s
+  end
+
+  # Returns the JSON-serializable error payload for the given *error*:
+  # `{error: {message: String, code: Int32}}` for `GPhoto2::Error`
+  # (carrying the libgphoto2 error code), and `{error: {message: String}}`
+  # otherwise (see `.error_message` for the message used).
+  def self.error_payload(error : ::Exception, status : HTTP::Status = error_status(error))
+    message = error_message(error, status)
+
+    case error
+    when GPhoto2::Error
+      error_payload(message, error.code)
+    else
+      error_payload(message)
+    end
+  end
+
+  # :ditto:
+  def self.error_payload(message : String, code : Int32)
+    {error: {message: message, code: code}}
+  end
+
+  # :ditto:
+  def self.error_payload(message : String)
+    {error: {message: message}}
   end
 end
