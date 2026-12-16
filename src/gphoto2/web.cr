@@ -102,11 +102,7 @@ module GPhoto2::Web
   # if it has no value, or `WidgetReadOnlyError` if it's read-only.
   def self.writable_widget!(camera : Camera, name : String) : CameraWidget::Base
     widget = widget!(camera, name)
-    case widget
-    when CameraWidget::Window, CameraWidget::Section, CameraWidget::Button
-      # Setting their value raises `GPhoto2::NotImplementedError`
-      raise WidgetValuelessError.new(name)
-    end
+    raise WidgetValuelessError.new(name) unless widget.has_value?
     raise WidgetReadOnlyError.new(name) if widget.readonly?
     widget
   end

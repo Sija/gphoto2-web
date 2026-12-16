@@ -29,7 +29,7 @@ describe GPhoto2::Web do
 
     it "returns the message and the code for a gphoto2 context error" do
       cause = GPhoto2::Error.new("I/O problem", -7)
-      error = GPhoto2::Context::Error.new("Could not claim the USB device", -7, cause)
+      error = GPhoto2::Context::Error.new("Could not claim the USB device", cause.result, cause)
       payload = GPhoto2::Web.error_payload(error)
       payload.to_json.should eq %({"error":{"message":"Could not claim the USB device","code":-7}})
     end
@@ -139,7 +139,7 @@ describe GPhoto2::Web do
 
     it "relies on the code of a gphoto2 context error, not its message" do
       cause = GPhoto2::Error.new("File not found", LibGPhoto2::GP_ERROR_FILE_NOT_FOUND)
-      error = GPhoto2::Context::Error.new("No such object", cause.code, cause)
+      error = GPhoto2::Context::Error.new("No such object", cause.result, cause)
       GPhoto2::Web.error_status(error).should eq HTTP::Status::NOT_FOUND
     end
 
