@@ -28,33 +28,6 @@ module GPhoto2::Web
     http_status :not_found
   end
 
-  class WidgetNotFoundError < HTTPError
-    def initialize(name : String)
-      super("Widget not found: #{name}")
-    end
-
-    http_status :not_found
-  end
-
-  # Raised for an attempt to update a read-only widget.
-  class WidgetReadOnlyError < HTTPError
-    def initialize(name : String)
-      super("Widget is read-only: #{name}")
-    end
-
-    http_status :conflict
-  end
-
-  # Raised for an attempt to update a widget without a value
-  # (i.e. `CameraWidget::Button`).
-  class WidgetValuelessError < HTTPError
-    def initialize(name : String)
-      super("Widget has no value: #{name}")
-    end
-
-    http_status :conflict
-  end
-
   # Raised for a request body of an unsupported media type.
   class UnsupportedMediaTypeError < HTTPError
     http_status :unsupported_media_type
@@ -92,6 +65,12 @@ module GPhoto2::Web
       HTTP::Status::METHOD_NOT_ALLOWED
     when Kemal::Exceptions::PayloadTooLarge
       HTTP::Status::PAYLOAD_TOO_LARGE
+    when GPhoto2::UnknownSettingError
+      HTTP::Status::NOT_FOUND
+    when GPhoto2::ReadOnlySettingError, GPhoto2::ValuelessSettingError
+      # The latter is raised for the settings performing an action
+      # (i.e. `CameraWidget::Button`), or grouping the other ones
+      HTTP::Status::CONFLICT
     when GPhoto2::InvalidValueError
       # Raised for the values given by the caller (i.e. setting values,
       # file names), rather than the invalid use of the API (`ArgumentError`)

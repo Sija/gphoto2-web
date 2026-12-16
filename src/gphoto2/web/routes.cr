@@ -88,16 +88,13 @@ patch "/cameras/:id/config" do |env|
   values = GPhoto2::Web.json_body!(env)
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    values.each_key do |key|
-      GPhoto2::Web.writable_widget!(camera, key)
-    rescue ex : GPhoto2::Web::WidgetNotFoundError
-      # Unknown widgets given in the body make the request invalid,
-      # rather than the resource missing
-      raise GPhoto2::Web::BadRequestError.new(ex.message, ex)
-    end
-
-    # Validates the values (raising `InvalidValueError`) and saves them
+    # Validates the settings and their values (raising `SettingError`
+    # or `InvalidValueError`) and saves them
     camera.update(values)
+  rescue ex : GPhoto2::UnknownSettingError
+    # Unknown settings given in the body make the request invalid,
+    # rather than the resource missing
+    raise GPhoto2::Web::BadRequestError.new(ex.message, ex)
   end
   send_204 env
 end
@@ -109,7 +106,7 @@ get "/cameras/:id/config/:widget" do |env|
   widget = env.params.url["widget"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    send_json env, GPhoto2::Web.widget!(camera, widget)
+    send_json env, camera[widget]
   end
 end
 
@@ -124,9 +121,8 @@ patch "/cameras/:id/config/:widget" do |env|
   value = json["value"]
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    GPhoto2::Web.writable_widget!(camera, widget)
-
-    # Validates the value (raising `InvalidValueError`) and saves it
+    # Validates the setting and its value (raising `SettingError`
+    # or `InvalidValueError`) and saves it
     camera.update({widget => value})
   end
   send_204 env

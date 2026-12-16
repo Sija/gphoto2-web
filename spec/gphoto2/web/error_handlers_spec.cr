@@ -68,10 +68,10 @@ describe "error handlers" do
     end
 
     it "responds with the exception page and the mapped status to other requests" do
-      response = handle_error(accept: nil) { GPhoto2::Web::WidgetNotFoundError.new("foo") }
+      response = handle_error(accept: nil) { GPhoto2::UnknownSettingError.new("foo") }
       response.status.should eq HTTP::Status::NOT_FOUND
       response.content_type.should eq "text/html"
-      response.body.should contain "Widget not found: foo"
+      response.body.should contain "Unknown setting: foo"
     end
   end
 

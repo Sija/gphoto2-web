@@ -65,13 +65,13 @@ describe GPhoto2::Web do
       end
     end
 
-    it "returns 409 for a widget without a value" do
-      GPhoto2::Web.error_status(GPhoto2::Web::WidgetValuelessError.new("autofocusdrive"))
+    it "returns 409 for a setting without a value" do
+      GPhoto2::Web.error_status(GPhoto2::ValuelessSettingError.new("autofocusdrive"))
         .should eq HTTP::Status::CONFLICT
     end
 
-    it "returns 409 for a read-only widget" do
-      GPhoto2::Web.error_status(GPhoto2::Web::WidgetReadOnlyError.new("serialnumber"))
+    it "returns 409 for a read-only setting" do
+      GPhoto2::Web.error_status(GPhoto2::ReadOnlySettingError.new("serialnumber"))
         .should eq HTTP::Status::CONFLICT
     end
 
@@ -90,8 +90,8 @@ describe GPhoto2::Web do
         .should eq HTTP::Status::NOT_FOUND
     end
 
-    it "returns 404 for a missing widget" do
-      GPhoto2::Web.error_status(GPhoto2::Web::WidgetNotFoundError.new("foo"))
+    it "returns 404 for an unknown setting" do
+      GPhoto2::Web.error_status(GPhoto2::UnknownSettingError.new("foo"))
         .should eq HTTP::Status::NOT_FOUND
     end
 
@@ -196,7 +196,7 @@ describe GPhoto2::Web do
 
     it "returns false for errors caused by the client" do
       GPhoto2::Web.report_error?(GPhoto2::Web::CameraNotFoundError.new).should be_false
-      GPhoto2::Web.report_error?(GPhoto2::Web::WidgetNotFoundError.new("foo")).should be_false
+      GPhoto2::Web.report_error?(GPhoto2::UnknownSettingError.new("foo")).should be_false
       GPhoto2::Web.report_error?(GPhoto2::Web::BadRequestError.new("Width must be positive")).should be_false
       GPhoto2::Web.report_error?(GPhoto2::InvalidValueError.new(%(Invalid name: "x/y"))).should be_false
       GPhoto2::Web.report_error?(Kemal::Exceptions::PayloadTooLarge.new).should be_false
