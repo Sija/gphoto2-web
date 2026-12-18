@@ -16,11 +16,11 @@ module GPhoto2
   class CameraAbilities
     def to_json(json : JSON::Builder)
       {
-        driver_status:     status.to_s,
-        device_type:       device_type.to_s,
-        operations:        operations.to_s,
-        file_operations:   file_operations.to_s,
-        folder_operations: folder_operations.to_s,
+        driver_status:     status,
+        device_type:       device_type,
+        operations:        operations,
+        file_operations:   file_operations,
+        folder_operations: folder_operations,
       }.to_json(json)
     end
   end
