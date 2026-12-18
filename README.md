@@ -69,6 +69,10 @@ The server can be configured with the following env variables (see [`.env.exampl
 
 ### Available endpoints
 
+#### `/health`
+
+- `GET /health`
+
 #### `/cameras`
 
 - `GET /cameras`

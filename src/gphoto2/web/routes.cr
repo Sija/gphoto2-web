@@ -1,3 +1,9 @@
+# /health
+
+get "/health" do |env|
+  send_json env, {status: "online"}
+end
+
 # /cameras
 
 get "/cameras" do |env|
