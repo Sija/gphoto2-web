@@ -6,7 +6,7 @@ end
 
 # /exit
 
-get "/exit" do |env|
+head "/exit" do |env|
   send_204(env).tap do
     Kemal.stop
   end
