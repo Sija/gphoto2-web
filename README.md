@@ -73,6 +73,14 @@ The server can be configured with the following env variables (see [`.env.exampl
 
 - `GET /health`
 
+    Example response:
+
+    ```json
+    {
+      "status": "online"
+    }
+    ```
+
 #### `/cameras`
 
 - `GET /cameras`
@@ -83,9 +91,68 @@ The server can be configured with the following env variables (see [`.env.exampl
     | -------- | ------ | ---------------------------------- |
     | `reload` | `true` | Reloads the camera list beforehand |
 
+    Example response:
+
+    ```json
+    [
+      {
+        "id": "5a337150-30ba-40fd-adc2-b9ffacdad188",
+        "model": "Nikon DSC D3200",
+        "port": "usb:001,005",
+        "abilities": {
+          "driver_status": "production",
+          "device_type": "still_camera",
+          "operations": [
+            "capture_image",
+            "capture_preview",
+            "config",
+            "trigger_capture"
+          ],
+          "file_operations": [
+            "delete",
+            "preview"
+          ],
+          "folder_operations": [
+            "make_dir",
+            "remove_dir"
+          ]
+        }
+      }
+    ]
+    ```
+
 #### `/cameras/:id`
 
 - `GET /cameras/:id`
+
+    Example response:
+
+    ```json
+    {
+      "id": "5a337150-30ba-40fd-adc2-b9ffacdad188",
+      "model": "Nikon DSC D3200",
+      "port": "usb:001,005",
+      "abilities": {
+        "driver_status": "production",
+        "device_type": "still_camera",
+        "operations": [
+          "capture_image",
+          "capture_preview",
+          "config",
+          "trigger_capture"
+        ],
+        "file_operations": [
+          "delete",
+          "preview"
+        ],
+        "folder_operations": [
+          "make_dir",
+          "remove_dir"
+        ]
+      }
+    }
+    ```
+
 - `GET /cameras/:id/capture`
 
     Parameters:
@@ -96,6 +163,12 @@ The server can be configured with the following env variables (see [`.env.exampl
 
 - `GET /cameras/:id/preview`
 - `GET /cameras/:id/exit`
+
+    Example response:
+
+    ```http
+    HTTP/1.1 204 No Content
+    ```
 
 #### `/cameras/:id/storage`
 
@@ -133,6 +206,114 @@ The server can be configured with the following env variables (see [`.env.exampl
     | `reload` | `true` | Reloads the camera configuration beforehand                     |
     | `flat`   | `true` | Returns one-dimensional configuration map, keyed by widget name |
 
+    Example response:
+
+    ```json
+    {
+      "name": "main",
+      "label": "Camera and Driver Configuration",
+      "info": null,
+      "type": "Window",
+      "children": [
+        {
+          "name": "settings",
+          "label": "Camera Settings",
+          "info": null,
+          "type": "Section",
+          "children": [
+            {
+              "name": "datetime",
+              "label": "Camera Date and Time",
+              "info": null,
+              "type": "Date",
+              "value": "2025-12-19T14:00:00Z",
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "name": "imgsettings",
+          "label": "Image Settings",
+          "info": null,
+          "type": "Section",
+          "children": [
+            {
+              "name": "iso",
+              "label": "ISO Speed",
+              "info": null,
+              "type": "Radio",
+              "value": "400",
+              "choices": [
+                "100",
+                "200",
+                "400",
+                "800"
+              ],
+              "readonly": false
+            },
+            {
+              "name": "whitebalance",
+              "label": "White Balance",
+              "info": null,
+              "type": "Radio",
+              "value": "Automatic",
+              "choices": [
+                "Automatic",
+                "Daylight",
+                "Fluorescent",
+                "Tungsten"
+              ],
+              "readonly": false
+            }
+          ]
+        }
+      ]
+    }
+    ```
+
+    Example response (with `flat=true`):
+
+    ```json
+    {
+      "datetime": {
+        "name": "datetime",
+        "label": "Camera Date and Time",
+        "info": null,
+        "type": "Date",
+        "value": "2025-12-19T14:00:00Z",
+        "readonly": false
+      },
+      "iso": {
+        "name": "iso",
+        "label": "ISO Speed",
+        "info": null,
+        "type": "Radio",
+        "value": "400",
+        "choices": [
+          "100",
+          "200",
+          "400",
+          "800"
+        ],
+        "readonly": false
+      },
+      "whitebalance": {
+        "name": "whitebalance",
+        "label": "White Balance",
+        "info": null,
+        "type": "Radio",
+        "value": "Automatic",
+        "choices": [
+          "Automatic",
+          "Daylight",
+          "Fluorescent",
+          "Tungsten"
+        ],
+        "readonly": false
+      }
+    }
+    ```
+
 - `PATCH /cameras/:id/config`
 
     Example request:
@@ -146,9 +327,37 @@ The server can be configured with the following env variables (see [`.env.exampl
         "http://localhost:3000/cameras/5a337150-30ba-40fd-adc2-b9ffacdad188/config"
     ```
 
+    Example response:
+
+    ```http
+    HTTP/1.1 204 No Content
+    ```
+
 #### `/cameras/:id/config/:widget`
 
 - `GET /cameras/:id/config/:widget`
+
+    The fields depend on the widget `type`: `Radio` and `Menu` widgets include `choices`, while the `Range` ones include `begin`, `end` and `step`.
+
+    Example response:
+
+    ```json
+    {
+      "name": "whitebalance",
+      "label": "White Balance",
+      "info": null,
+      "type": "Radio",
+      "value": "Automatic",
+      "choices": [
+        "Automatic",
+        "Daylight",
+        "Fluorescent",
+        "Tungsten"
+      ],
+      "readonly": false
+    }
+    ```
+
 - `PATCH /cameras/:id/config/:widget`
 
     Example request:
@@ -162,11 +371,66 @@ The server can be configured with the following env variables (see [`.env.exampl
         "http://localhost:3000/cameras/5a337150-30ba-40fd-adc2-b9ffacdad188/config/whitebalance"
     ```
 
+    Example response:
+
+    ```http
+    HTTP/1.1 204 No Content
+    ```
+
 #### `/cameras/:id/fs`
 
 - `GET /cameras/:id/fs`
+
+    Example response:
+
+    ```json
+    {
+      "path": "/",
+      "name": "/",
+      "root": true,
+      "folders": [
+        "store_00010001"
+      ],
+      "files": []
+    }
+    ```
+
 - `GET /cameras/:id/fs/*path`
+
+    Example response:
+
+    ```json
+    {
+      "path": "/store_00010001/DCIM/100D3200",
+      "name": "100D3200",
+      "root": false,
+      "folders": [],
+      "files": [
+        {
+          "path": "/store_00010001/DCIM/100D3200/DSC_0001.JPG",
+          "name": "DSC_0001.JPG",
+          "info": {
+            "type": "image/jpeg",
+            "size": 12345678,
+            "mtime": "2025-12-19T14:00:00Z",
+            "readable": true,
+            "removable": true,
+            "width": 6016,
+            "height": 4000
+          }
+        }
+      ]
+    }
+    ```
+
 - `DELETE /cameras/:id/fs/*path`
+
+    Example response:
+
+    ```http
+    HTTP/1.1 204 No Content
+    ```
+
 - `PUT /cameras/:id/fs/*path`
 
     Example request:
@@ -176,6 +440,18 @@ The server can be configured with the following env variables (see [`.env.exampl
         -X PUT \
         -H "Accept: application/json" \
         "http://localhost:3000/cameras/5a337150-30ba-40fd-adc2-b9ffacdad188/fs/store_00010001/DCIM007"
+    ```
+
+    Example response:
+
+    ```json
+    {
+      "path": "/store_00010001/DCIM007",
+      "name": "DCIM007",
+      "root": false,
+      "folders": [],
+      "files": []
+    }
     ```
 
 #### `/cameras/:id/blob`
@@ -201,7 +477,34 @@ The server can be configured with the following env variables (see [`.env.exampl
         "http://localhost:3000/cameras/5a337150-30ba-40fd-adc2-b9ffacdad188/blob/store_00010001/DCIM/100CANON/MVI_0001.MOV"
     ```
 
+    Returns the file information instead of its content, when requested with the `Accept: application/json` header.
+
+    Example response (with `Accept: application/json`):
+
+    ```json
+    {
+      "path": "/store_00010001/DCIM/100D3200/DSC_0001.JPG",
+      "name": "DSC_0001.JPG",
+      "info": {
+        "type": "image/jpeg",
+        "size": 12345678,
+        "mtime": "2025-12-19T14:00:00Z",
+        "readable": true,
+        "removable": true,
+        "width": 6016,
+        "height": 4000
+      }
+    }
+    ```
+
 - `DELETE /cameras/:id/blob/*filepath`
+
+    Example response:
+
+    ```http
+    HTTP/1.1 204 No Content
+    ```
+
 - `PUT /cameras/:id/blob/*path`
 
     Example request:
@@ -212,6 +515,30 @@ The server can be configured with the following env variables (see [`.env.exampl
         -H "Accept: application/json" \
         -F file="@/path/to/file.jpg" \
         "http://localhost:3000/cameras/5a337150-30ba-40fd-adc2-b9ffacdad188/blob/store_00010001/DCIM007/IMG_0001.jpg"
+    ```
+
+    Example response (with `Accept: application/json`):
+
+    ```json
+    {
+      "path": "/store_00010001/DCIM007/IMG_0001.jpg",
+      "name": "IMG_0001.jpg",
+      "info": {
+        "type": "image/jpeg",
+        "size": 12345678,
+        "mtime": "2025-12-19T14:00:00Z",
+        "readable": true,
+        "removable": true,
+        "width": 6016,
+        "height": 4000
+      }
+    }
+    ```
+
+    Example response (otherwise):
+
+    ```http
+    HTTP/1.1 204 No Content
     ```
 
 #### `/cameras/:id/zip`
