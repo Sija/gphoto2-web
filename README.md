@@ -81,6 +81,12 @@ The server can be configured with the following env variables (see [`.env.exampl
     }
     ```
 
+#### `/exit`
+
+- `GET /exit`
+
+    Gracefully shuts down the server: requests already being served are left to finish.
+
 #### `/cameras`
 
 - `GET /cameras`

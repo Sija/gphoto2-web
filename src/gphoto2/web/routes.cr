@@ -4,6 +4,14 @@ get "/health" do |env|
   send_json env, {status: "online"}
 end
 
+# /exit
+
+get "/exit" do |env|
+  send_204(env).tap do
+    Kemal.stop
+  end
+end
+
 # /cameras
 
 get "/cameras" do |env|
