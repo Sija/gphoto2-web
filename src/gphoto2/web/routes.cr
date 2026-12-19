@@ -252,7 +252,7 @@ put "/cameras/:id/blob/*filepath" do |env|
       MIME.from_filename?(upload.filename || filepath.basename)
 
   GPhoto2::Web.camera_by_id(id) do |camera|
-    data = upload.tempfile.getb_to_end
+    data = upload.open(&.getb_to_end)
 
     # Validates the file name and MIME type (raising `InvalidValueError`)
     # and uploads the file
