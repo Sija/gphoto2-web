@@ -213,19 +213,19 @@ The server can be configured with the following env variables (see [`.env.exampl
       "name": "main",
       "label": "Camera and Driver Configuration",
       "info": null,
-      "type": "Window",
+      "type": "window",
       "children": [
         {
           "name": "settings",
           "label": "Camera Settings",
           "info": null,
-          "type": "Section",
+          "type": "section",
           "children": [
             {
               "name": "datetime",
               "label": "Camera Date and Time",
               "info": null,
-              "type": "Date",
+              "type": "date",
               "value": "2025-12-19T14:00:00Z",
               "readonly": false
             }
@@ -235,13 +235,13 @@ The server can be configured with the following env variables (see [`.env.exampl
           "name": "imgsettings",
           "label": "Image Settings",
           "info": null,
-          "type": "Section",
+          "type": "section",
           "children": [
             {
               "name": "iso",
               "label": "ISO Speed",
               "info": null,
-              "type": "Radio",
+              "type": "radio",
               "value": "400",
               "choices": [
                 "100",
@@ -255,7 +255,7 @@ The server can be configured with the following env variables (see [`.env.exampl
               "name": "whitebalance",
               "label": "White Balance",
               "info": null,
-              "type": "Radio",
+              "type": "radio",
               "value": "Automatic",
               "choices": [
                 "Automatic",
@@ -279,7 +279,7 @@ The server can be configured with the following env variables (see [`.env.exampl
         "name": "datetime",
         "label": "Camera Date and Time",
         "info": null,
-        "type": "Date",
+        "type": "date",
         "value": "2025-12-19T14:00:00Z",
         "readonly": false
       },
@@ -287,7 +287,7 @@ The server can be configured with the following env variables (see [`.env.exampl
         "name": "iso",
         "label": "ISO Speed",
         "info": null,
-        "type": "Radio",
+        "type": "radio",
         "value": "400",
         "choices": [
           "100",
@@ -301,7 +301,7 @@ The server can be configured with the following env variables (see [`.env.exampl
         "name": "whitebalance",
         "label": "White Balance",
         "info": null,
-        "type": "Radio",
+        "type": "radio",
         "value": "Automatic",
         "choices": [
           "Automatic",
@@ -346,7 +346,7 @@ The server can be configured with the following env variables (see [`.env.exampl
       "name": "whitebalance",
       "label": "White Balance",
       "info": null,
-      "type": "Radio",
+      "type": "radio",
       "value": "Automatic",
       "choices": [
         "Automatic",
