@@ -88,7 +88,7 @@ describe GPhoto2::CameraWidget::Range do
           "name": "exposure",
           "label": "Exposure",
           "info": null,
-          "type": "Range",
+          "type": "range",
           "value": 1.0,
           "begin": -3.0,
           "end": 3.0,

@@ -87,7 +87,7 @@ module GPhoto2
           name:     name,
           label:    label,
           info:     info.presence,
-          type:     type.to_s,
+          type:     type,
           value:    value?,
           readonly: readonly?,
         }.to_json(json)
@@ -100,7 +100,7 @@ module GPhoto2
           name:     name,
           label:    label,
           info:     info.presence,
-          type:     type.to_s,
+          type:     type,
           value:    value?,
           choices:  choices,
           readonly: readonly?,
@@ -115,7 +115,7 @@ module GPhoto2
           name:     name,
           label:    label,
           info:     info.presence,
-          type:     type.to_s,
+          type:     type,
           value:    value?,
           begin:    range.begin,
           end:      range.end,
@@ -131,7 +131,7 @@ module GPhoto2
           name:     name,
           label:    label,
           info:     info.presence,
-          type:     type.to_s,
+          type:     type,
           children: children,
         }.to_json(json)
       end
@@ -143,7 +143,7 @@ module GPhoto2
           name:     name,
           label:    label,
           info:     info.presence,
-          type:     type.to_s,
+          type:     type,
           children: children,
         }.to_json(json)
       end
