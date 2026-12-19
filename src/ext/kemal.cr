@@ -1,3 +1,9 @@
+# Defines a route for the `HEAD` method, which Kemal supports, yet provides no DSL for.
+def head(path : String, &block : HTTP::Server::Context -> _)
+  raise Kemal::Exceptions::InvalidPathStartException.new("head", path) unless Kemal::Utils.path_starts_with_slash?(path)
+  Kemal::RouteHandler::INSTANCE.add_route("HEAD", path, &block)
+end
+
 def restore_headers_on_exception(response, &)
   prev_headers = response.headers.clone
   begin

@@ -81,6 +81,18 @@ The server can be configured with the following env variables (see [`.env.exampl
     }
     ```
 
+#### `/exit`
+
+- `HEAD /exit`
+
+    Gracefully shuts down the server: requests already being served have up to 30 seconds to finish, after which they are interrupted.
+
+    Example response:
+
+    ```http
+    HTTP/1.1 204 No Content
+    ```
+
 #### `/cameras`
 
 - `GET /cameras`
